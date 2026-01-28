@@ -1,0 +1,21 @@
+<Enter> or o  - Open file/directory
+o            - Open file in horizontal split
+v            - Open file in vertical split
+t            - Open file in new tab
+p            - Preview file
+P            - Preview in previous window
+
+-            - Go up to parent directory
+u            - Change to previously visited directory
+U            - Change to next visited directory
+
+%            - Create new file
+d            - Create new directory
+R            - Rename file/directory
+D            - Delete file/directory
+
+r            - Reverse sorting order
+s            - Change sorting style (name/time/size)
+x            - Execute file with associated app
+
+q            - Close netrw

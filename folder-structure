@@ -1,0 +1,96 @@
+lms-web/
+├── index.html
+├── serve.go
+│
+├── assets/
+│   ├── images/
+│   │   └── favicon.png
+│   └── fonts/
+│
+├── css/
+│   ├── main.css
+│   ├── layout.css
+│   └── components.css
+│
+├── templates/
+│   ├── components/          # Shared UI pieces
+│   │   ├── navbar.html
+│   │   ├── sidebar.html
+│   │   └── table.html
+│   │
+│   └── pages/               # Full page templates
+│       ├── public/          # Unauthenticated pages
+│       │   ├── home.html
+│       │   ├── login.html
+│       │   └── register.html
+│       │
+│       ├── student/         # Student role pages
+│       │   ├── dashboard.html
+│       │   ├── grades.html
+│       │   ├── courses.html
+│       │   └── messages.html
+│       │
+│       ├── teacher/         # Teacher role pages
+│       │   ├── dashboard.html
+│       │   ├── classes.html
+│       │   ├── grade-entry.html
+│       │   └── messages.html
+│       │
+│       └── manager/         # Manager role pages
+│           ├── dashboard.html
+│           ├── students.html
+│           ├── teachers.html
+│           ├── courses.html
+│           └── reports.html
+│
+└── js/
+    ├── main.js
+    ├── config.js
+    │
+    ├── router/
+    │   └── router.js
+    │
+    ├── api/
+    │   ├── client.js        # Base API client
+    │   ├── auth.js          # Auth endpoints
+    │   ├── students.js      # Student endpoints
+    │   ├── teachers.js      # Teacher endpoints
+    │   ├── courses.js       # Course endpoints
+    │   ├── grades.js        # Grade endpoints
+    │   └── messages.js      # Message endpoints
+    │
+    ├── pages/               # Page controllers (mirrors templates/pages/)
+    │   ├── public/
+    │   │   ├── home.js
+    │   │   ├── login.js
+    │   │   └── register.js
+    │   │
+    │   ├── student/
+    │   │   ├── dashboard.js
+    │   │   ├── grades.js
+    │   │   ├── courses.js
+    │   │   └── messages.js
+    │   │
+    │   ├── teacher/
+    │   │   ├── dashboard.js
+    │   │   ├── classes.js
+    │   │   ├── grade-entry.js
+    │   │   └── messages.js
+    │   │
+    │   └── manager/
+    │       ├── dashboard.js
+    │       ├── students.js
+    │       ├── teachers.js
+    │       ├── courses.js
+    │       └── reports.js
+    │
+    ├── components/          # Component behaviors
+    │   ├── navbar.js
+    │   ├── sidebar.js
+    │   └── table.js
+    │
+    └── utils/               # Utility functions
+        ├── templates.js     # Template loader
+        ├── storage.js       # localStorage wrapper
+        ├── auth.js          # Auth helpers
+        └── validation.js    # Form validation
