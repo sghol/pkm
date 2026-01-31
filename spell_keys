@@ -1,0 +1,12 @@
+Built-in Spell Navigation Keys
+
+When spell check is enabled, use these keys:
+Key	Action
+]s	Next spelling error
+[s	Previous spelling error
+z=	Show suggestions for word under cursor
+zg	Add word to dictionary (good word)
+zw	Mark word as wrong (bad word)
+zug	Undo "good word" (remove from dict)
+zuw	Undo "wrong word"
+zG	Ignore word for this session
