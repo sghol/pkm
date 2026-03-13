@@ -1,0 +1,295 @@
+router.Handle("PUT /students/{id}",
+		require(permSvc, "student:update")(
+			http.HandlerFunc(m.StudentHandler.UpdateStudent),
+		),
+	)
+	router.Handle("DELETE /students/{id}",
+		require(permSvc, "student:delete")(
+			http.HandlerFunc(m.StudentHandler.DeleteStudent),
+		),
+	)
+
+
+
+
+
+package user
+
+import (
+	"database/sql"
+	"net/http"
+
+	authrepo "github.com/sghol/lms/internal/auth/repository"
+	authsvc "github.com/sghol/lms/internal/auth/service"
+	"github.com/sghol/lms/internal/user/handler"
+	"github.com/sghol/lms/internal/user/repository"
+	userrepo "github.com/sghol/lms/internal/user/repository"
+	"github.com/sghol/lms/internal/user/service"
+)
+
+type Module struct {
+	StudentHandler *handler.StudentHandler
+}
+
+func NewModule(
+	db *sql.DB,
+	userRepo *userrepo.UserRepository,
+	utRepo *userrepo.UserTenantRepository,
+	roleRepo *authrepo.RoleRepository,
+	passwordSvc *authsvc.PasswordService,
+	authMiddleware *authsvc.AuthService,
+) *Module {
+	studentRepo := repository.NewStudentRepository(db)
+	studentService := service.NewStudentService(studentRepo, userRepo, roleRepo, passwordSvc)
+	studentHandler := handler.NewStudentHandler(studentService)
+	authMid := authMiddleware.NewAuth
+
+	return &Module{
+		StudentHandler: studentHandler,
+	}
+}
+
+func (m *Module) RegisterAPIRoutes(router *http.ServeMux, permSvc *authsvc.PermissionService) {
+	require := authmid.RequireTenantAndPermission
+
+	router.Handle("POST /students",
+		require(permSvc, "student:create")(
+			http.HandlerFunc(m.StudentHandler.CreateStudent),
+		),
+	)
+}
+
+
+func (s *ImporterService) GetFirstLastName(fullName string) (firstName, lastName string) {
+	fullName = strings.TrimSpace(fullName)
+	if fullName == "" {
+		return "", ""
+	}
+	// Fields method split string by space
+	parts := strings.Fields(fullName)
+	if len(parts) == 1 {
+		return parts[0], ""
+	}
+	firstName = parts[0]
+	lastName = strings.Join(parts[1:], " ")
+	return firstName, lastName
+}
+
+func (s *ImporterService) getGradeName(grade int) (string, error) {
+	gradeMap := map[int]string{
+		1:  "اول",
+		2:  "دوم",
+		3:  "سوم",
+		4:  "چهارم",
+		5:  "پنجم",
+		6:  "ششم",
+		7:  "هفتم",
+		8:  "هشتم",
+		9:  "نهم",
+		10: "دهم",
+		11: "یازدهم",
+		12: "دوازدهم",
+	}
+	if gradeName, exists := gradeMap[grade]; exists {
+		return gradeName, nil
+	}
+	return "", fmt.Errorf("unknown grade: %d", grade)
+}
+
+func (s *ImporterService) getMajorName(majorCode int) (string, error) {
+	majorMap := map[int]string{
+		0: "",
+		1: "ریاضی",
+		2: "تجربی",
+		3: "انسانی",
+	}
+
+	majorName, exists := majorMap[majorCode]
+	if !exists {
+		return "", nil
+	}
+	return majorName, fmt.Errorf("Unknow manjor %d", majorCode)
+}
+
+func (s *ImporterService) createClassName(gradeName, majorName, classNumber string) string {
+	if majorName == "" {
+		return fmt.Sprintf("%s-%s", gradeName, classNumber)
+
+	}
+	return fmt.Sprintf("%s-%s-%s", gradeName, majorName, classNumber)
+}
+
+
+
+
+// parseGradeCode extracet grade, major and class number from a gradeCode
+func (s *ImporterService) parseGradeCode(gradeCode string) (grade, major, class int, err error) {
+	// Input validation
+	if gradeCode == "" {
+		return 0, 0, 0, fmt.Errorf("gradeCode cannot be empty.")
+	}
+
+	// check minimu length
+	if len(gradeCode) < 4 {
+		return 0, 0, 0, fmt.Errorf("invalid grade level gradeCode: %s", gradeCode)
+	}
+
+	// Validate that all characters are digits
+	for i, char := range gradeCode {
+		if !unicode.IsDigit(char) {
+			return 0, 0, 0, fmt.Errorf("gradeCode contains non-digit character at position %d: %c in %s", i, char, gradeCode)
+		}
+	}
+
+	// major is 3rd digit and class number is 4th
+	major, _ = strconv.Atoi(gradeCode[2:3])
+	class, _ = strconv.Atoi(gradeCode[3:])
+
+	// if major is 0 it means first digit is grade level
+	if gradeCode[2:3] == "0" {
+		grade, _ = strconv.Atoi(gradeCode[0:1])
+	} else {
+		grade, _ = strconv.Atoi(gradeCode[0:2])
+	}
+
+	return
+}
+
+
+
+
+
+
+
+// // FindByID finds a permission by its ID
+func (r *PermissionRepository) FindByID(id int) (*domain.Permission, error) {
+ 	query := `
+ 		SELECT id, name, resource, action, description, created_at
+ 		FROM permissions
+ 		WHERE id = $1
+ 	`
+ 	var p domain.Permission
+ 	err := r.db.QueryRow(query, id).Scan(
+ 		&p.ID, &p.Name, &p.Resource, &p.Action, &p.Description, &p.CreatedAt,
+ 	)
+ 	if err == sql.ErrNoRows {
+ 		return nil, nil
+ 	}
+ 	if err != nil {
+ 		return nil, fmt.Errorf("failed to find permission by ID: %w", err)
+ 	}
+ 	return &p, nil
+ }
+
+ // FindByName finds a permission by its unique name (e.g. "students:create")
+ func (r *PermissionRepository) FindByName(name string) (*domain.Permission, error) {
+ 	query := `
+ 		SELECT id, name, resource, action, description, created_at
+ 		FROM permissions
+ 		WHERE name = $1
+ 	`
+ 	var p domain.Permission
+ 	err := r.db.QueryRow(query, name).Scan(
+ 		&p.ID, &p.Name, &p.Resource, &p.Action, &p.Description, &p.CreatedAt,
+ 	)
+ 	if err == sql.ErrNoRows {
+ 		return nil, nil
+ 	}
+ 	if err != nil {
+ 		return nil, fmt.Errorf("failed to find permission by name: %w", err)
+ 	}
+ 	return &p, nil
+ }
+
+ // GetAll returns all permissions in the system
+ func (r *PermissionRepository) GetAll() ([]domain.Permission, error) {
+ 	query := `
+ 		SELECT id, name, resource, action, description, created_at
+ 		FROM permissions
+ 		ORDER BY resource, action
+ 	`
+ 	rows, err := r.db.Query(query)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("failed to get all permissions: %w", err)
+ 	}
+ 	defer rows.Close()
+
+ 	var permissions []domain.Permission
+ 	for rows.Next() {
+ 		var p domain.Permission
+ 		if err := rows.Scan(&p.ID, &p.Name, &p.Resource, &p.Action, &p.Description, &p.CreatedAt); err != nil {
+ 			return nil, fmt.Errorf("failed to scan permission: %w", err)
+ 		}
+ 		permissions = append(permissions, p)
+ 	}
+ 	return permissions, nil
+ }
+
+ // GetByResource returns all permissions for a given resource (e.g. "students")
+ func (r *PermissionRepository) GetByResource(resource string) ([]domain.Permission, error) {
+ 	query := `
+ 		SELECT id, name, resource, action, description, created_at
+ 		FROM permissions
+ 		WHERE resource = $1
+ 		ORDER BY action
+ 	`
+ 	rows, err := r.db.Query(query, resource)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("failed to get permissions by resource: %w", err)
+ 	}
+ 	defer rows.Close()
+
+ 	var permissions []domain.Permission
+ 	for rows.Next() {
+ 		var p domain.Permission
+ 		if err := rows.Scan(&p.ID, &p.Name, &p.Resource, &p.Action, &p.Description, &p.CreatedAt); err != nil {
+ 			return nil, fmt.Errorf("failed to scan permission: %w", err)
+ 		}
+ 		permissions = append(permissions, p)
+ 	}
+ 	return permissions, nil
+ }
+
+ // Create adds a new permission to the system
+ func (r *PermissionRepository) Create(p *domain.Permission) error {
+ 	query := `
+ 		INSERT INTO permissions (name, resource, action, description)
+ 		VALUES ($1, $2, $3, $4)
+ 		RETURNING id, created_at
+ 	`
+ 	err := r.db.QueryRow(query, p.Name, p.Resource, p.Action, p.Description).
+ 		Scan(&p.ID, &p.CreatedAt)
+ 	if err != nil {
+ 		return fmt.Errorf("failed to create permission: %w", err)
+ 	}
+ 	return nil
+ }
+
+
+
+///////////////////////////////
+father parent part
+//////////////////////////////
+ if len(userRow.FatherName) >= 3 {
+ 	// Create parent for studnet
+ 	// If there is father name
+ 	parentReq := &usersvc.CreateParentRequest{
+ 		NationalID:   fmt.Sprintf("%d", time.Now().UnixNano()),
+ 		FirstName:    userRow.FatherName,
+ 		LastName:     last,
+ 		Password:     fmt.Sprintf("%d", time.Now().UnixNano()), // Consider using a more secure approach
+ 		Phone:        userRow.Phone,
+ 		BirthDate:    userRow.BirthDate,
+ 		StudentID:    student.ID,
+ 		Relationship: "father",
+ 	}
+ 	parentView, err := s.parentSvc.CreateParent(tenantID, parentReq)
+ 	if err != nil {
+ 		// Decide error handling: Stop or continue
+ 		if errors.Is(err, usersvc.ErrParentAlreadyExists) {
+ 			log.Printf("Parent with NationalID %s already exists in tenant %d - skipping", req.NationalID, tenantID)
+ 		}
+ 	}
+ 	log.Printf("Successfully imported parent: %d (UserID: %d) into tenant %d", parentView.User.ID, parentView.Parent.ID, tenantID)
+ } // parent part
+
