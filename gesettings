@@ -1,0 +1,6 @@
+some apps doesn't care about `gtk-3` settings.ini file so we have to do with these commands 
+
+gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Dark'
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark'
+gsettings set org.gnome.desktop.wm.preferences button-layout ':'

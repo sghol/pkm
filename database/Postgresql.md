@@ -1,4 +1,30 @@
 
+
+sudo pacman -S postgres
+sudo -u postgres /usr/bin/initdb --locale $LANG -E UTF8 -D '/var/lib/postgres/data'
+sudo systemctl enable postgresql
+sudo systemctl start postgresql
+sudo systemctl status postgresql
+
+sudo -i -u postgres
+
+ALTER USER postgres WITH PASSWORD 'you-password';
+
+
+-- create new user
+CREATE ROLE lms_user WITH LOGIN PASSWORD 'StrongPassword123';
+
+-- Allow the user to have create db permission
+ALTER ROLE lms_user CREATEDB CREATEROLE;
+
+-- create database
+CREATE DATABASE lms_db OWNER lms_user;
+
+
+-- psql commands
+\c lms_db
+
+
 ## connect
 ```shell
 # First as postgres superuser

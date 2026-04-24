@@ -1,0 +1,190 @@
+
+func (s *ExcelImportService) ImportFromExcel(filePath string, tenantID int) (*domain.ImportReport, error) {
+    rows, _ := ParseExcelFile(filePath)
+    activeYear, _ := s.academicYearSvc.GetActiveAcademicYear(tenantID)
+    
+    // Cache to avoid duplicate classroom creation
+    classroomCache := make(map[string]int) // "1021" -> classroom_id
+    
+    for _, row := range rows {
+        // 1. Create user
+        userID, _ := s.getOrCreateUser(tenantID, row)
+        
+        // 2. Create role-specific record (student/teacher/staff)
+        roleRecordID, _ := s.createRoleRecord(userID, row.Role)
+        
+        // 3. Assign role in memberships
+        s.assignRole(userID, tenantID, row.Role)
+        
+        // 4. For students only: handle classroom & enrollment
+        if row.Role == "d" {
+            classroomID, exists := classroomCache[row.ClassCode]
+            if !exists {
+                classroomID, _ = s.getOrCreateClassroom(tenantID, activeYear.ID, row.ClassCode)
+                classroomCache[row.ClassCode] = classroomID
+            }
+            
+            s.enrollmentSvc.Enroll(tenantID, roleRecordID, classroomID, activeYear.ID)
+        }
+    }
+}
+
+
+upsert
+“insert or touch” UPSERT.
+
+What is xmax?
+
+xmax is a hidden PostgreSQL system column. Every row has it internally.
+
+    When a row is freshly inserted → xmax = 0
+    When a row is updated → xmax = transaction ID (non-zero)
+
+in create student service concider to use transiaction
+-------------------------
+No Transaction
+
+Right now you have three separate database writes:
+
+    userRepo.Create → write
+    studentRepo.Create → write
+    AssignUserRole → write
+
+If step 2 succeeds but step 3 fails — you have a user with no role and no student record cleanup. This should be wrapped in a single transaction so all three succeed or all three roll back together.
+
+
+enrollement table
+------------------
+The core reason: a student’s classroom is not a property of the student — it is a relationship between a student, a classroom, and a point in time.
+
+    A student in grade 10 this year will be in grade 11 next year
+    With a single classroom_id on students you would overwrite history — you lose all records of previous classes
+    The enrollment table gives you a complete academic history for every student for free
+    It also handles edge cases naturally — a student transferring mid-year just gets a new enrollment record with status = dropped on the old one
+
+Your table design is solid. The UNIQUE(tenant_id, student_id, classroom_id) constraint prevents duplicate enrollments cleanly.
+
+
+
+What if current user's data updated!
+------------------------------------
+BulkCreate — Overwrites Existing User Data
+
+go ON CONFLICT (national_id) DO UPDATE SET updated_at = NOW()
+
+    The conflict clause only touches updated_at. That means if a student
+    already exists and their name changed in the new Excel file, the import
+    silently ignores the new data. Whether this is intentional is a product
+    decision — but it’s worth flagging. If you want name/phone updates on
+    re-import, the conflict clause needs to update those fields too.
+
+
+Do i need to pass academic year for staff and teacher when we do bulk import
+
+
+Feature VS Permissions
+----------------------
+A tenant on the “basic” plan might not have purchased the SMS feature at all. Even if a manager role has sms:send permission, they can’t use it because the tenant doesn’t have that feature.
+
+Conversely, a tenant might have SMS enabled, but you still want to control which roles can send SMS vs just view SMS logs.
+
+
+
+Ideas for better software in general
+------------------------------------
+- In front page the schools that trust us.
+- Adding demo!!
+- Contact us form
+- Real support with ticket and messaging ability
+- Teacher could create exams and assignments or use already made one
+- Interactive instruction that explain how use different part of the website
+- Blog system that help with SEO of the website
+- Teacher could create course to help student free or paid.
+- School could make public page to introduce their self to parents and students. The idea is give schools abilites to make money so they could spend money on us easily.
+- sell software to other companies.
+- Teaching games for students
+- Make sms limit / config for a tenant
+
+
+UX/UI
+make puarch lms button to be red; people use to press this button in digikala
+- Adding game section to student panel.
+
+ 
+
+LMS technical documentation
+
+Disclemenation
+--------------
+@ All right reseverd for Artan Technolgy 2026
+
+Date
+---------------------------
+Created: 2026-01-20
+Updated: 2025-01-28
+Author: Saeed Gholami
+
+
+Vision
+------
+Build fast and relable lms system that every user love it.
+Very minimal dependencies, no dependency if it possable.
+
+
+
+Architacutre
+------------
+The system is multi-role application which every user's act is based on the premission they've got.
+
+
+
+
+Tech stack
+---------- 
+HTML, CSS, JS in front.
+Go lang in the back.
+Postgresql for db.
+that's it, no frameworks, no ORM, just simple libs in the backend 
+
+
+Parts of the system
+-------------------
+Staff
+Students 
+Teachers
+Classrooms
+Messaging
+Notification
+Support
+SMS
+Payment
+
+
+Modular monolit
+---------------
+
+
+Database desgin
+---------------
+One database for lms system. 
+
+
+Roles and Permissions
+---------------------
+Every user in the system has one or multiple roles, and every role have some permissions.
+For example a manager has a role `manager` and might have permission to create student like so `student:create`
+
+
+JWT
+---
+We use jwt to authenicated and authorize users.
+When a user request to login and has the correct creditional and jwt token will created.
+Every request of the user will contain that token and user will have the power based on his/her permissions.
+If user is not authenicated, user can access public pages like `/` `/login`.
+After authentication every request must go `/api` route 
+
+
+
+auth/ package manage who you are
+user/ package manage what you are
+

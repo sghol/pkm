@@ -1,0 +1,7 @@
+# protal is gate way to allow applications to talk with os 
+# level service like browser ask premission to run file-choose,
+# the protal is middle man in this process.
+# will set on ~/.config/xdg-desktop-portal/portal.conf
+[preferred]
+default=gtk3
+

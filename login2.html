@@ -1,0 +1,39 @@
+
+<div class="page debug">
+  <div class="page__body page__body--center">
+    <div class="content">
+      <header class="content__header">
+        <h1 class="page__title">ورود به سامانه</h1>
+      </header>
+      <form id="login-form" class="form form--auth" method="POST" novalidate>
+        <div class="form__group">
+          <label for="username" class="form__label">نام کاربری</label>
+          <input
+            type="text"
+            id="username"
+            class="form__input"
+            placeholder="نام کاربری خود را وارد کنید"
+            required
+          />
+        </div>
+        <div class="form__group">
+          <label for="password" class="form__label">رمز عبور</label>
+          <input
+            type="password"
+            id="password"
+            class="form__input"
+            placeholder="رمز عبور خود را وارد کنید"
+            required
+          /> 
+        </div>
+
+        <div class="form__actions">
+          <button type="submit" class="button button--primary">ورود</button>
+        </div>
+      </form>
+      <footer class="page__footer--auth">
+        <p>حساب کاربری ندارید؟ <a href="/register">ثبت نام کنید</a></p>
+      </footer>
+    </div>
+  </div>
+</div>

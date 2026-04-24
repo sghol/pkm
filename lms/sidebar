@@ -1,0 +1,101 @@
+
+<div class="sidebar-brand">
+  <h1 class="brand-name">آرتان ال ام اس</h1>
+</div>
+<div class="nav-container">
+  <ul class="nav-items">
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link data-path="/manager">داشبورد</a>
+    </li>
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link data-path="/manager/students">دانش آموزان</a>
+    </li>
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link data-path="/manager/teachers">معلمان</a>
+    </li>
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link data-path="/manager/staff">پرسنل</a>
+    </li>
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link>کلاس‌ها</a>
+    </li>
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link>دروس</a>
+    </li>
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link>تنظیمات</a>
+    </li>
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link>پشتیبانی</a>
+    </li>
+    <li class="nav-item">
+      <a href="#" class="nav-link" data-link>راهنمایی</a>
+    </li>
+      <li class="nav-item">
+      <a href="#" class="nav-link" data-link data-global data-path="/logout">خروج</a>
+    </li>
+  </ul>
+</div>
+
+import { loadHTML, loadCSS, unloadCSS } from "@utils/dom.js";
+import { path } from "@utils/paths.js"
+import { context } from "@core/context/context.js";
+
+export default function Sidebar() {
+  return {
+    async render() {
+      return await loadHTML(path("panels", "manager/sidebar/Sidebar.html"));
+    },
+
+    mount() {
+      loadCSS(path("panels", "/manager/sidebar/Sidebar.css"));
+
+      const tenantId = context.getCurrentTenantId();
+
+      // we had to add tenantId to href attrib of the link
+      const links = document.querySelectorAll("[data-path]");
+      links.forEach((link) => {
+        const path = link.dataset.path;
+        if (link.hasAttribute("data-global")) {
+          link.href = path;
+        } else {
+          link.href = `/${tenantId}${path}`;
+        }
+      });
+
+      // determine active link
+      this.setActiveLink();
+
+      // Listener to click event on nav-link[data-path] to update active link
+      this.addClickHandler();
+    },
+
+    setActiveLink() {
+      const currentPath = window.location.pathname;
+      document.querySelectorAll(".nav-link").forEach((link) => {
+        link.classList.remove("active");
+        if (currentPath.includes(link.dataset.path)) {
+          link.classList.add("active");
+        }
+      });
+    },
+
+    addClickHandler() {
+      document.querySelectorAll(".nav-link[data-path]").forEach((link) => {
+        link.addEventListener("click", () => {
+          document
+            .querySelectorAll(".nav-link")
+            .forEach((l) => l.classList.remove("active"));
+          link.classList.add("active");
+        });
+      });
+    },
+
+    cleanup() {
+      unloadCSS(path("panels", "/manager/sidebar/Sidebar.css"));
+    },
+  };
+}
+
+
+
