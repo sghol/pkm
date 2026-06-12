@@ -1,0 +1,63 @@
+Here are focused, senior-level improvements for your SMS module, plus a list of columns worth adding to `sms_notifications` for future-proofing.
+
+---
+
+### 1. Repository & Query Improvements
+
+- **Drop `LEFT JOIN students → enrollments → classrooms` for classroom name**  
+  This chain causes duplicate rows if a student has multiple enrollments, and uses an arbitrary `LIMIT`-less join.  
+  *Fix:* Use a correlated subquery that picks the **active** classroom for the student on the notification date (or the most recent enrollment). Example:
+  ```sql
+  (SELECT c.name FROM enrollments e 
+   JOIN classrooms c ON e.classroom_id = c.id 
+   WHERE e.student_id = st.id AND e.enrollment_date <= s.notification_date
+   ORDER BY e.created_at DESC LIMIT 1) AS classroom_name
+  ```
+  This guarantees one row per notification and accurate classroom history.
+
+- **Add an index on `sent_by_user_id`** for quick lookups (“who sent what”).
+
+- **Parameterize the conflict target dynamically if needed**  
+  Currently `ON CONFLICT (user_id, reference_type, notification_date)` works, but if you later want to allow multiple absences/late per day for the same student, you’ll need to adjust the unique constraint. Consider adding `reference_id` to the unique index if the same type can occur multiple times for different events.
+
+---
+
+### 2. Domain & Struct Design
+
+- **Make `SentByUserID` a pointer** (`*int`) because some notifications may be system-generated (no user). Currently it’s a required `int`, but the column allows NULL. Align them.
+- **Add `SentByUserFullName`** to `SMSNotification` so you don’t need a second query in the frontend to display who sent it. Derive it directly in the history query with a self‑join on `users`.
+- **Separate `SentByRole` into its own table or ENUM**  
+  Currently a free-text `VARCHAR(50)`, which is fine, but you may want an enum-like table for consistency. At least add a CHECK constraint: `CHECK (sent_by_role IN ('teacher','manager','staff','system'))`.
+
+---
+
+### 3. Additional Columns for Future Needs
+
+Add these to `sms_notifications` now—they’re lightweight and prevent later migrations:
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| `reference_desc` | TEXT | Human-readable description of what triggered the SMS (e.g., "Absence on 1405/02/31, class 10-A") – denormalised for easy display in history without joins. |
+| `cost` | NUMERIC(10,2) | How much this single SMS cost (from Magfa response). Important for billing/analytics. |
+| `campaign_id` | INT NULL | If you ever do bulk campaigns, tag notifications to a campaign. |
+| `delivery_status` | VARCHAR(20) | Separate from `status` – e.g., “delivered”, “failed”, “pending” (from Magfa’s `/mid`). You can periodically check delivery. |
+| `retry_count` | INT DEFAULT 0 | How many times the provider was called for this notification (useful for retry logic). |
+| `template_id` | INT NULL | If you use message templates, store which template was used. |
+
+---
+
+### 4. Observability & Maintenance
+
+- **Add structured logging** using a logger interface (e.g., `slog`) instead of `fmt.Println`.  
+- **Track the SMS sending duration** – you already have `sent_at`, but you could log the time it took to get a response from Magfa.  
+- **Add metrics** (e.g., a counter for sent/failed SMS) if you ever need monitoring.
+
+---
+
+### 5. API Response Consistency
+
+- Always use the same envelope for history as you do for balance/send: `{ "status": 0, "data": [...] }`. Currently the handler returns raw array, inconsistent with other endpoints.
+
+---
+
+Implement these gradually; the most immediate wins are the **classroom subquery fix** and **adding `SentByUserFullName`** to the history response.

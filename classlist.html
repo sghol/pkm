@@ -1,0 +1,23 @@
+
+<div class="content__nav">
+  <div class="content__nav-links">
+    <a href="{{classStdHref}}" class="content__nav-link active" data-link>دانش آموزان</a>
+    <a href="{{classCourseHref}}" class="content__nav-link" data-link>دروس</a>
+  </div>
+</div>
+
+<div class="content__body">
+  <div class="panel">
+    <div class="panel__header"> 
+      <div class="panel__tool">
+        <h1 class="panel__title">دانش آموزان کلاس <span> {{className}}<span></h1>
+        <input id="panelSearchInput" class="input input__search" placeholder="جستجو با نام، تلفن، کد ملی">
+      </div>
+      <div class="panel__actions">
+        <button id="uploadStudent" class="button button--secondary">بارگذاری اکسل</button>
+        <button id="addStudent" class="button button--primary">تخصیص دانش آموز</button>
+      </div>
+    </div>
+    <div class="panel__body">{{tableHTML}}</div>
+  </div>
+</div>

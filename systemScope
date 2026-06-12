@@ -1,0 +1,160 @@
+Your middleware currently parses X-Tenant-Context as int64. Update it to handle "null" → nil:
+
+
+
+
+// middleware/auth.go
+func getTenantFromRequest(r *http.Request, userTenants []security.MembershipClaim) (*int64, error) {
+    tenantHeader := r.Header.Get("X-Tenant-Context")
+    if tenantHeader == "" {
+        return nil, fmt.Errorf("X-Tenant-Context header required")
+    }
+    
+    // System/agent scope: header is "null" → return nil
+    if tenantHeader == "null" {
+        return nil, nil
+    }
+    
+    tenantID, err := strconv.ParseInt(tenantHeader, 10, 64)
+    if err != nil {
+        return nil, fmt.Errorf("invalid tenant ID format")
+    }
+    
+    // Validate user has access to this tenant
+    for _, ut := range userTenants {
+        if ut.TenantID != nil && *ut.TenantID == tenantID {
+            return &tenantID, nil
+        }
+    }
+    return nil, fmt.Errorf("access to tenant %d denied", tenantID)
+}
+
+func getActiveRoleFromRequest(r *http.Request, userTenants []security.MembershipClaim, tenantID *int64) string {
+    activeRoleHeader := r.Header.Get("X-Active-Role")
+
+    if activeRoleHeader != "" {
+        for _, ut := range userTenants {
+            // System scope: tenantID=nil, look for nil TenantID
+            if tenantID == nil {
+                if ut.TenantID == nil && ut.Role == activeRoleHeader {
+                    return activeRoleHeader
+                }
+            } else {
+                // Tenant scope: normal pointer comparison
+                if ut.TenantID != nil && *ut.TenantID == *tenantID && ut.Role == activeRoleHeader {
+                    return activeRoleHeader
+                }
+            }
+        }
+    }
+
+    // Fallback: first role for this scope
+    for _, ut := range userTenants {
+        if tenantID == nil {
+            if ut.TenantID == nil {
+                return ut.Role
+            }
+        } else {
+            if ut.TenantID != nil && *ut.TenantID == *tenantID {
+                return ut.Role
+            }
+        }
+    }
+    return ""
+}
+
+// internal/platform/tenant/scope.go
+package tenant
+
+// SystemScope returns nil to represent system/agent scope (no tenant)
+func SystemScope() *int64 {
+    return nil
+}
+
+// TenantScope wraps an int64 tenant ID for tenant-scoped operations
+func TenantScope(id int64) *int64 {
+    return &id
+}
+
+// IsSystemScope reports whether a tenant ID represents system scope
+func IsSystemScope(tenantID *int64) bool {
+    return tenantID == nil
+}
+
+
+// In CreateAgentUser:
+if _, err := s.memberSvc.AssignMembership(ctx, userID, tenant.SystemScope(), agentRole.ID); err != nil { ... }
+
+// In middleware:
+if tenant.IsSystemScope(tenantID) {
+    // handle system scope
+}
+
+
+
+🔄 Migration: Update Existing Calls
+You'll need to update all calls to AssignMembership to pass *int64:
+
+// Before:
+s.memberSvc.AssignMembership(ctx, userID, 0, roleID)  // ❌ 0 = int64
+
+// After:
+var nilTenant *int64 = nil
+s.memberSvc.AssignMembership(ctx, userID, nilTenant, roleID)  // ✅ nil = system scope
+// Or use helper:
+s.memberSvc.AssignMembership(ctx, userID, tenant.SystemScope(), roleID)
+
+
+
+// -------------------------
+// Handler: PUT /api/tenants/:id
+func (h *Handler) UpdateTenant(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	
+	var req UpdateTenantInput
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request", http.StatusBadRequest)
+		return
+	}
+	
+	// Validate: all required fields must be non-empty for PUT
+	if req.Name == "" || req.Slug == "" || req.Type == "" {
+		http.Error(w, "required fields missing", http.StatusBadRequest)
+		return
+	}
+	
+	err := h.tenantRepo.Update(ctx, id, &req)
+	if errors.Is(err, tenant.ErrTenantNotFound) {
+		http.Error(w, "tenant not found", http.StatusNotFound)
+		return
+	}
+	if errors.Is(err, tenant.ErrDuplicateSlug) {
+		http.Error(w, "slug already exists", http.StatusConflict)
+		return
+	}
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	
+	w.WriteHeader(http.StatusOK)
+}
+
+
+
+// we need some how use success too
+
+type JsonResponse struct {
+    Status int
+    Success bool
+    Data   any
+}
+
+func WriteJson(w http.ResponseWriter, resp JsonResponse) {
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(resp.Status)
+    if resp.Data != nil {
+        json.NewEncoder(w).Encode(resp.Data)
+    }
+}

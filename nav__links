@@ -1,0 +1,26 @@
+
+.page__nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 100%;
+  min-height: 100%;
+  /* border: 1px solid red; */
+}
+
+.page__nav-link {
+  display: flex;
+  align-items: center;
+  /* border: 1px solid blue; */
+  min-height: 100%;
+  color: var(--gray-600);
+  font-weight: var(--font-bold);
+  font-size: var(--font-base);
+  padding: var(--space-2) var(--space-4);
+}
+
+.page__nav-link:hover {
+  color: var(--color-primary-hover);
+  border-bottom: 3px solid var(--color-primary);
+}
+

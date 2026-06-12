@@ -1,0 +1,41 @@
+import (
+    "context"
+    "os/signal"
+    "syscall"
+)
+
+func main() {
+    // … setup app …
+
+    ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+    defer stop()
+
+    go func() {
+        slog.Info("Server starting", "port", cfg.Port)
+        if err := server.ListenAndServe(); err != http.ErrServerClosed {
+            slog.Error("Server failed", "error", err)
+            os.Exit(1)
+        }
+    }()
+
+    <-ctx.Done()
+    slog.Info("Shutting down server…")
+    shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+    defer cancel()
+    if err := server.Shutdown(shutdownCtx); err != nil {
+        slog.Error("Forced shutdown", "error", err)
+    }
+}
+
+
+
+Learn about this options
+
+	server := &http.Server{
+		Addr:         fmt.Sprintf(":%d", port),
+		Handler:      handler,
+		ReadTimeout:  15 * time.Second, // Prevent slowloris attacks
+		WriteTimeout: 15 * time.Second, // Prevent hanging requests
+		IdleTimeout:  60 * time.Second, // Keep-alive timeout
+	}
+

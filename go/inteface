@@ -1,0 +1,45 @@
+inteface
+--------
+In go interface is just method signatures.
+Every function parameter that uses the inteface as a type should be staisfied
+when the function called.
+
+Example:
+--------
+
+type geometry inteface {
+    area() float64
+}
+
+
+type rect struct {
+    width float64
+    height: float64
+}
+
+
+func (r *rect) area() {
+    return r.wdith * r.height
+}
+
+
+func calculatArea(g geometry) {
+    return g.area()
+}
+
+
+func main(() {
+    res := calculatArea(&rect {
+        width: 10.5,
+        height: 13.4,
+    })
+
+    fmt.Println("Result is: ", res)
+
+}
+
+
+So what we need to do is just when we call a method just pass the type that
+satisfiy the inteface signatures.
+
+So how we are going to use intefaces in web app developement is just another story.

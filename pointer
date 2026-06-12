@@ -1,0 +1,14 @@
+
+// x is a variable of type int and store the value 10
+x := 10
+
+
+
+// a is variable of type *int and store the memory address of the variable x
+a := &x
+
+
+
+// change value of x throug pointer : dereference to make it normal variable then hit with new value.
+*a = 20
+

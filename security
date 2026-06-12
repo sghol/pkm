@@ -1,0 +1,18 @@
+4. Backend: Content Security Policy (CSP)
+You can add an HTTP header to your Go server that tells the browser: "Only execute scripts that come from my own domain. Block everything else."
+
+// In your Go middleware
+w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'")
+
+If an attacker manages to inject <script src="https://evil.com/hack.js"></script>, the browser will block it because evil.com is not in the allowed list ('self').
+
+
+Frontend: Sanitize if you must use HTML
+If you have a feature that genuinely requires HTML (like a rich text editor for announcements), never just dump it into innerHTML. Use a sanitization library like DOMPurify.
+
+import DOMPurify from 'dompurify';
+
+// DOMPurify strips out <script> tags and dangerous attributes like onerror
+const cleanHTML = DOMPurify.sanitize(userData.announcement);
+element.innerHTML = cleanHTML; 
+
