@@ -1,0 +1,43 @@
+#!/bin/bash
+systemctl --user import-environment DISPLAY XDG_CURRENT_DESKTOP
+dbus-update-activation-environment --systemd DISPLAY XDG_CURRENT_DESKTOP
+systemctl --user start graphical-session.target
+
+
+
+
+
+cat << 'EOF' > ~/.config/systemd/user/xdg-desktop-portal.service
+[Unit]
+Description=Portal service
+Before=xdg-desktop-portal-gtk.service
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.portal.Desktop
+ExecStart=/usr/lib/xdg-desktop-portal
+
+[Install]
+Alias=dbus-org.freedesktop.portal.Desktop.service
+EOF
+
+
+
+mkdir -p ~/.config/xdg-desktop-portal/
+cat << 'EOF' > ~/.config/xdg-desktop-portal/portals.conf
+[preferred]
+default=gtk
+org.freedesktop.impl.portal.Lockdown=gtk
+EOF
+
+
+systemctl --user daemon-reload
+
+
+mkdir -p ~/.config/flameshot/
+cat << 'EOF' >> ~/.config/flameshot/flameshot.ini
+[General]
+useX11LegacyScreenshot=true
+EOF
+
+

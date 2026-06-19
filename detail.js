@@ -1,4 +1,3 @@
-
 // core imports
 import { loadTemplate, loadCSS, unloadCSS } from "@utils/loader.js";
 import { renderTemplate } from "@utils/template.js";
