@@ -1,0 +1,41 @@
+In summary:
+We can protect the data we've got from response by 3 ways:
+1. Storing inside javascript memory instead of session storage
+2. Encrypt the what ever in session
+3. Encode jwt and compare response for it
+
+
+Option 1:
+The idea is put the data to javascript memory instead of browser storage.
+By doing this user is not going access easily to data.
+The problem is when the user refresh the browser every variable in javascript
+will wiped out so we need to get those data back. data such as membership, user
+data or whatever we need. But how we can get them back?
+When user login-in we store the token in session or local storage to later
+access. This is the later. We get the token, send the request to api/me and get
+user verified token in back and return the membership or other data that given
+before on user login. After getting data(membership) back the app act as normal.
+
+Option 2:
+It is just encryping stuff we need to use a library to encrypt and decrypt the
+key-value pairs. probebly over kill for my use case.
+
+Option 3:
+This one woks with current approach I have after login we save all those data
+including membership. The differnce is the function that `get` context not only
+relay on session storage. It's read session storage but it is decode the token
+compare the membership in session with token if they are equal that's mean user
+didn't manipulate key-value pair in session otherwise it is bad action and we
+need to reutrn 401 bad token or 403 forrbidden error not allowing use to follow
+the url access.
+
+Currently i just relay for back-end RequireRole and if the role is not
+sufficent just return status 304 and fetch.js return json with success false
+and redirct to /403
+
+// everything you need is here in gemini
+https://gemini.google.com/app/46853721b6c42101
+https://chatgpt.com/c/6a4bb588-a938-83eb-8db3-dbe390e52b64
+chat.deepseek.com/a/chat/s/a860a715-ae29-4212-8771-07e465002c04
+https://claude.ai/chat/ceba540c-46e0-4464-988e-d767cf5ac9fa
+https://claude.ai/chat/cd86febc-614d-4a6d-8c8f-e7e87531f3b4
