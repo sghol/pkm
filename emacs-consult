@@ -1,0 +1,250 @@
+Based on your config, it looks like you're using **`consult`** for fuzzy finding, not `corfu` directly. Here's how you can enhance your `consult` configuration with more functions:
+
+---
+
+## Enhanced Consult Configuration
+
+```elisp
+;; =======================
+;; Fuzzy finder (Consult)
+;; =======================
+(use-package consult
+  :ensure t
+  :bind (
+         ;; File and buffer navigation
+         ("C-c f b" . consult-buffer)           ;; Switch buffers
+         ("C-c f s" . consult-line)             ;; Search in current buffer
+         ("C-c f g" . consult-ripgrep)          ;; Search project with ripgrep
+         
+         ;; File finding
+         ("C-c f f" . consult-find)             ;; Find files
+         ("C-c f d" . consult-fd)               ;; Find files with fd (faster)
+         ("C-c f r" . consult-recent-file)      ;; Recently opened files
+         ("C-c f p" . consult-project)          ;; Switch projects
+         
+         ;; Navigation
+         ("C-c f o" . consult-outline)          ;; Navigate outline headings
+         ("C-c f i" . consult-imenu)            ;; Navigate functions/variables
+         ("C-c f j" . consult-company)          ;; Company completions
+         
+         ;; Search and replace
+         ("C-c f l" . consult-line-multi)       ;; Search across multiple buffers
+         ("C-c f k" . consult-keep-lines)       ;; Keep lines matching regexp
+         ("C-c f u" . consult-focus-lines)      ;; Focus on matching lines
+         
+         ;; Execute commands
+         ("C-c f e" . consult-execute-command)  ;; Run Emacs commands
+         ("C-c f h" . consult-history)          ;; Command history
+         ("C-c f m" . consult-mode-command)     ;; Mode-specific commands
+         ("C-c f y" . consult-yank-from-kill-ring) ;; Yank from kill ring
+         
+         ;; Bookmark
+         ("C-c f q" . consult-bookmark)         ;; Bookmarks
+         ("C-c f w" . consult-man)              ;; Man pages
+         ("C-c f x" . consult-info)             ;; Info nodes
+         
+         ;; Register
+         ("C-c f R" . consult-register)         ;; Registers
+         ("C-c f n" . consult-register-load)    ;; Load from register
+         ("C-c f N" . consult-register-store)   ;; Store to register
+         ))
+```
+
+---
+
+## Alternative Keybinding Scheme
+
+If you prefer a simpler scheme like `C-x b` for buffers, `C-x f` for files, etc.:
+
+```elisp
+(use-package consult
+  :ensure t
+  :bind (
+         ;; Traditional keybindings
+         ("C-x b" . consult-buffer)             ;; Switch buffers
+         ("C-x 4 b" . consult-buffer-other-window)
+         ("C-x 5 b" . consult-buffer-other-frame)
+         ("C-x p b" . consult-project-buffer)   ;; Project buffers
+         
+         ;; Search
+         ("C-s" . consult-line)                 ;; Search in buffer
+         ("M-s l" . consult-line-multi)         ;; Search across buffers
+         ("M-s g" . consult-ripgrep)            ;; Search project
+         ("M-s f" . consult-find)               ;; Find file
+         ("M-s r" . consult-recent-file)        ;; Recent files
+         
+         ;; Navigation
+         ("M-g o" . consult-outline)            ;; Outline headings
+         ("M-g i" . consult-imenu)              ;; Functions/variables
+         ("M-g I" . consult-imenu-multi)        ;; Functions across buffers
+         
+         ;; Special
+         ("C-c h" . consult-history)            ;; History
+         ("C-c r" . consult-register)           ;; Registers
+         ("C-c k" . consult-kmacro)             ;; Keyboard macros
+         
+         ;; Compilation
+         ("M-g e" . consult-compile-error)      ;; Jump to compilation error
+         ("M-g f" . consult-flymake)            ;; Flymake errors
+         ))
+```
+
+---
+
+## Additional Useful Consult Functions
+
+### 1. **`consult-grep`** - Grep with preview
+```elisp
+("C-c f G" . consult-grep)            ;; Grep search in project
+("C-c f z" . consult-git-grep)        ;; Git grep (faster than ripgrep in git repos)
+```
+
+### 2. **`consult-locate`** - System-wide file search
+```elisp
+("C-c f L" . consult-locate)          ;; Search entire system using locate
+```
+
+### 3. **`consult-org-heading`** - Navigate Org mode headings
+```elisp
+("C-c f O" . consult-org-heading)     ;; Org headings (if you use org-mode)
+```
+
+### 4. **`consult-theme`** - Switch themes
+```elisp
+("C-c f T" . consult-theme)           ;; Preview and switch themes
+```
+
+---
+
+## With Preview and Asynchronous Support
+
+```elisp
+(use-package consult
+  :ensure t
+  :bind (
+         ("C-c f b" . consult-buffer)
+         ("C-c f s" . consult-line)
+         ("C-c f g" . consult-ripgrep)
+         ("C-c f f" . consult-find)
+         ("C-c f r" . consult-recent-file)
+         ("C-c f l" . consult-line-multi)
+         ("C-c f o" . consult-outline)
+         ("C-c f i" . consult-imenu)
+         ("C-c f e" . consult-execute-command))
+  
+  ;; Enable preview and asynchronous behavior
+  :custom
+  (consult-narrow-key "<")            ;; Narrowing key for filtering
+  (consult-preview-key 'any)          ;; Preview on any input
+  (consult-async-min-input 2)         ;; Minimum chars for async search
+  (consult-async-refresh-delay 0.15)  ;; Refresh delay for async
+  (consult-async-input-throttle 0.2)  ;; Input throttle
+  (consult-async-input-debounce 0.1)  ;; Input debounce
+  
+  :config
+  ;; Enable preview for all consult commands
+  (consult-preview-at-point-mode)
+  
+  ;; Configure project root for searches
+  (setq consult-project-root-function
+        (lambda () (when-let (project (project-current)) (car project)))))
+```
+
+---
+
+## Use with `orderless` for Better Filtering
+
+For fuzzy and multi-component search, pair with `orderless`:
+
+```elisp
+(use-package orderless
+  :ensure t
+  :custom
+  (completion-styles '(orderless))
+  (completion-category-defaults nil)
+  (completion-category-overrides '((file (styles partial-completion)))))
+
+;; Then in consult config, you get:
+;; - "foo bar" matches candidates containing both "foo" AND "bar"
+;; - "!foo" excludes matches with "foo"
+;; - "foo|bar" matches candidates with "foo" OR "bar"
+```
+
+---
+
+## With `embark` for Actions on Selected Items
+
+```elisp
+(use-package embark
+  :ensure t
+  :bind
+  (("C-c a" . embark-act)           ;; Act on current selection
+   ("C-c C-a" . embark-collect)     ;; Collect items
+   ("C-c h" . embark-dwim)))        ;; Do what I mean
+
+;; Then after a consult command, press C-c a to see available actions
+```
+
+---
+
+## Complete Feature-Rich Configuration
+
+```elisp
+(use-package consult
+  :ensure t
+  :bind (("C-c f" . consult-find)                    ;; Quick file find
+         ("C-c b" . consult-buffer)                 ;; Quick buffer switch
+         ("C-c l" . consult-line)                   ;; Quick line search
+         ("C-c g" . consult-ripgrep)                ;; Quick project search
+         ("C-c h" . consult-history)                ;; Command history
+         ("C-c r" . consult-recent-file)            ;; Recent files
+         ("C-c o" . consult-outline)                ;; Outline navigation
+         ("C-c i" . consult-imenu)                  ;; Function navigation
+         
+         ;; Prefix for all consult commands
+         ("C-c C-f" . nil)                          ;; Clear prefix
+         ("C-c C-f b" . consult-buffer)
+         ("C-c C-f s" . consult-line)
+         ("C-c C-f g" . consult-ripgrep)
+         ("C-c C-f f" . consult-find)
+         ("C-c C-f d" . consult-fd)
+         ("C-c C-f r" . consult-recent-file)
+         ("C-c C-f l" . consult-line-multi)
+         ("C-c C-f o" . consult-outline)
+         ("C-c C-f i" . consult-imenu)
+         ("C-c C-f e" . consult-execute-command)
+         ("C-c C-f h" . consult-history)
+         ("C-c C-f m" . consult-mode-command)
+         ("C-c C-f p" . consult-project-buffer)
+         ("C-c C-f j" . consult-company))
+  
+  :custom
+  (consult-narrow-key "<")
+  (consult-preview-key 'any)
+  (consult-async-min-input 2)
+  (consult-async-refresh-delay 0.15)
+  
+  :config
+  (consult-preview-at-point-mode))
+```
+
+---
+
+## Quick Reference for Your Keybindings
+
+| Your Key | Function | What it does |
+|----------|----------|--------------|
+| `C-c f b` | `consult-buffer` | Switch between buffers, files, and bookmarks |
+| `C-c f s` | `consult-line` | Search in current buffer with live preview |
+| `C-c f g` | `consult-ripgrep` | Project-wide search using ripgrep |
+| `C-c f f` | `consult-find` | Find files in project (using find) |
+| `C-c f d` | `consult-fd` | Find files (faster alternative to find) |
+| `C-c f r` | `consult-recent-file` | Recently opened files |
+| `C-c f o` | `consult-outline` | Jump to headings/outline nodes |
+| `C-c f i` | `consult-imenu` | Jump to functions/variables |
+| `C-c f l` | `consult-line-multi` | Search across multiple buffers |
+| `C-c f e` | `consult-execute-command` | Run any Emacs command by name |
+
+---
+
+The functions you already have (`consult-buffer`, `consult-line`, `consult-ripgrep`) are the most commonly used ones. Adding `consult-find`, `consult-recent-file`, and `consult-imenu` will give you a complete navigation toolkit!

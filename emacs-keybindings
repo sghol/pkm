@@ -1,0 +1,44 @@
+
+;; ---------------------
+;; move screen vertically
+;; ---------------------
+
+C-v : scroll full page down
+M-v : scroll full page up
+
+C-l : center screen
+
+
+;; move horizantally
+C-a beginning of line
+C-e end of line
+
+C-f move forward by one char
+M-f move forward by one word
+
+C-b move backword by one char
+M-b move backword by one word
+
+C-d delete char forward
+A-d delete word forward
+
+C-Backspace delete one word backward
+
+
+M-x : command pallet
+
+C-x C-f : find file
+
+C-g : cancel operation in mini buffer
+
+C-x C-v : replace current buffer with another file
+
+
+M-x recentf-open-files   : Open a list of your most recently used files
+
+
+C-u C-SPC move cursor to last jump
+
+;; lsp
+M-. Jump to definition
+M-? Find references 

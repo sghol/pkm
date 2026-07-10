@@ -1,0 +1,261 @@
+```
+Emacs Keybinding Reference
+
+Based on the Emacs tutorial, here is a comprehensive list of keybindings with their descriptions, organized by category.
+
+SCREEN NAVIGATION
+
+C-v
+  Move forward one screenful
+
+M-v
+  Move backward one screenful
+
+C-l
+  Clear screen and redisplay all text, moving the text around the cursor to the center of the screen (CONTROL-L, not CONTROL-1)
+
+C-u [number] C-v
+  Scroll text up by [number] lines instead of a screenful
+
+C-u [number] M-v
+  Scroll text down by [number] lines instead of a screenful
+
+BASIC CURSOR CONTROL
+
+C-f
+  Move forward one character
+
+C-b
+  Move backward one character
+
+C-n
+  Move to next line
+
+C-p
+  Move to previous line
+
+M-f
+  Move forward one word
+
+M-b
+  Move backward one word
+
+C-a
+  Move to beginning of line
+
+C-e
+  Move to end of line
+
+M-a
+  Move back to beginning of sentence
+
+M-e
+  Move forward to end of sentence
+
+M-< (META Less-than)
+  Move to beginning of the entire text
+
+M-> (META Greater-than)
+  Move to end of the entire text
+
+C-u [number] [command]
+  Give a numeric argument (repeat count) to most commands
+
+INSERTING AND DELETING
+
+<DEL> (Backspace key)
+  Delete the character immediately before the cursor
+
+C-d
+  Delete the next character after the cursor
+
+M-<DEL>
+  Kill the word immediately before the cursor
+
+M-d
+  Kill the next word after the cursor
+
+C-k
+  Kill from cursor position to end of line
+
+M-k
+  Kill to the end of the current sentence
+
+C-<SPC> (Control-Space)
+  Set a mark at the current cursor position (begin highlighting)
+
+C-w
+  Kill (cut) all text between the mark and the current cursor position
+
+C-y
+  Yank (paste) the last killed text at the current cursor position
+
+M-y
+  After C-y, replace the yanked text with a previous kill (cycle through kill ring)
+
+C-<Return>
+  Insert a Newline character (electric behavior may add indentation)
+
+UNDO
+
+C-/
+  Undo the changes made by one command (repeat for multiple undo)
+
+C-_
+  Alternative undo command (works the same as C-/)
+
+C-x u
+  Alternative undo command (works the same as C-/)
+
+FILES
+
+C-x C-f
+  Find a file (opens/visits a file)
+
+C-x C-s
+  Save the current buffer to its file
+
+C-x s
+  Save some buffers to their files (prompts for each changed buffer)
+
+M-x recover-this-file
+  Recover a file from its auto-save file after a crash
+
+BUFFERS
+
+C-x C-b
+  List buffers (shows all current buffers)
+
+C-x b [buffer-name]
+  Switch to another buffer
+
+C-x s
+  Save some buffers to their files
+
+WINDOWS
+
+C-x 1
+  One window only (kill all other windows)
+
+C-x 2
+  Split the screen into two windows
+
+C-x o
+  Move cursor to the other window ("o" for "other")
+
+C-M-v
+  Scroll the other (non-selected) window
+
+C-x 4 C-f
+  Find a file in the other window
+
+MULTIPLE FRAMES
+
+C-x 5 2
+  Create a new frame
+
+C-x 5 0
+  Remove the selected frame
+
+HELP SYSTEM
+
+C-h ?
+  Display what kinds of help are available
+
+C-h c [command]
+  Display a very brief description of the command
+
+C-h k [command]
+  Display the full documentation of the command
+
+C-h x [command-name]
+  Describe a command by typing its name
+
+C-h v [variable-name]
+  Display documentation for a variable
+
+C-h a [keyword]
+  Command Apropos - list all commands whose names contain a keyword
+
+C-h i
+  Read included manuals (Info system)
+
+C-h m
+  View documentation on the current major mode
+
+C-h r
+  Read the Emacs manual
+
+EXTENDING COMMANDS
+
+C-x [character]
+  Character eXtend command - followed by one character
+
+M-x [command-name]
+  Named command eXtend - followed by a long command name
+
+EXITING AND SUSPENDING
+
+C-x C-c
+  Quit Emacs (saves files if changed)
+
+C-z
+  Suspend Emacs (temporarily exit to shell, resume with "fg" or "%emacs")
+
+MISCELLANEOUS
+
+C-g
+  Cancel a partially entered command, stop a running command, or discard a numeric argument
+
+<ESC> <ESC> <ESC>
+  Get out of a recursive editing level (also eliminates extra windows and exits minibuffer)
+
+C-x f
+  Set the fill margin (give numeric argument for desired width)
+
+M-q
+  Re-fill the current paragraph
+
+C-s
+  Incremental search forward
+
+C-r
+  Incremental search reverse
+
+C-x C-l
+  (Disabled command) - Emacs will ask for confirmation
+
+SEARCHING NOTES
+
+When using C-s or C-r:
+  - Type characters to search incrementally
+  - C-s again to find the next occurrence
+  - C-r again to find previous occurrence
+  - <DEL> to move back to earlier occurrence or erase search characters
+  - <Return> to terminate the search
+  - C-g to cancel the search
+
+MODE LINE INDICATORS
+
+The mode line shows:
+  - File name being edited
+  - NN% (percentage through buffer) or "Top", "Bot", or "All"
+  - Line number "L###"
+  - Stars near front indicate changes made ("-" indicates no changes)
+  - Major mode name in parentheses (e.g., "Fundamental", "Text")
+
+MAJOR MODES
+
+M-x text-mode
+  Switch to Text Mode (good for human-language text)
+
+M-x fundamental-mode
+  Switch to Fundamental Mode (default)
+
+M-x auto-fill-mode
+  Toggle Auto Fill mode on/off (automatically breaks lines at spaces)
+
+AUTO SAVE
+
+Auto save files are created automatically with # at beginning and end (e.g., "#hello.c#"). Emacs deletes these when you save normally.
+```
