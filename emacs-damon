@@ -1,0 +1,5 @@
+systemctl --user start emacs.service
+systemctl --user enable emacs.service   # auto-start on login
+
+
+
