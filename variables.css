@@ -1,0 +1,255 @@
+
+/* CSS Variables & Font Setup  */
+/* ============================================ */
+
+@font-face {
+  font-family: "IranSans";
+  src:
+    url("../assets/fonts/IranSans/iransans.woff2") format("woff2"),
+    url("../assets/fonts/IranSans/iransans.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IranSans";
+  src: url("../assets/fonts/IranSans/iransans-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Direction */
+  direction: rtl;
+  text-align: right;
+
+  /* ============================================ */
+  /* Spacing Scale (8px base)                    */
+  /* ============================================ */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* ============================================ */
+  /* Typography Scale                            */
+  /* ============================================ */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.875rem; /* 14px */
+  --text-base: 1rem; /* 16px */
+  --text-lg: 1.125rem; /* 18px */
+  --text-xl: 1.25rem; /* 20px */
+  --text-2xl: 1.5rem; /* 24px */
+  --text-3xl: 1.875rem; /* 30px */
+  --text-4xl: 2.25rem; /* 36px */
+
+  /* Font Weights */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* Line Heights */
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.75;
+
+  /* ============================================ */
+  /* Border Radius                               */
+  /* ============================================ */
+  --radius-sm: 0.25rem; /* 4px */
+  --radius-md: 0.375rem; /* 6px */
+  --radius-lg: 0.5rem; /* 8px */
+  --radius-xl: 0.75rem; /* 12px */
+  --radius-2xl: 1rem; /* 16px */
+  --radius-full: 9999px;
+
+  /* ============================================ */
+  /* Shadows                                     */
+  /* ============================================ */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg:
+    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl:
+    0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+
+  /* ============================================ */
+  /* Transitions                                 */
+  /* ============================================ */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ============================================ */
+  /* Color Palette                               */
+  /* ============================================ */
+  /* Indigo */
+  --indigo-50: #eef2ff;
+  --indigo-100: #e0e7ff;
+  --indigo-200: #c7d2fe;
+  --indigo-300: #a5b4fc;
+  --indigo-400: #818cf8;
+  --indigo-500: #6366f1;
+  --indigo-600: #4f46e5;
+  --indigo-700: #4338ca;
+  --indigo-800: #3730a3;
+
+  /* Cool Violet */
+  --violet-50: #f7f5ff;
+  --violet-100: #efeaff;
+  --violet-200: #e2d9ff;
+  --violet-300: #cbb8ff;
+  --violet-400: #a88cff;
+  --violet-500: #8f63ff;
+  --violet-600: #7a4df0;
+  --violet-700: #6a3fe0;
+
+  /* Red */
+  --red-50: #fef2f2;
+  --red-100: #fee2e2;
+  --red-200: #fecaca;
+  --red-300: #fca5a5;
+  --red-400: #f87171;
+  --red-500: #ef4444;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+
+  /* Green */
+  --green-50: #f0fdf4;
+  --green-100: #dcfce7;
+  --green-200: #bbf7d0;
+  --green-300: #86efac;
+  --green-400: #4ade80;
+  --green-500: #22c55e;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+
+  /* Amber */
+  --amber-50: #fffbeb;
+  --amber-100: #fef3c7;
+  --amber-200: #fde68a;
+  --amber-300: #fcd34d;
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;
+  --amber-600: #d97706;
+  --amber-700: #b45309;
+
+  /* Blue */
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-200: #bfdbfe;
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+
+  /* Gray */
+  --gray-50: #f7f8fb;
+  --gray-100: #eff1f6;
+  --gray-150: #e6e9f0;
+  --gray-200: #dde1ea;
+  --gray-250: #d3d8e3;
+  --gray-300: #c7cdd9;
+  --gray-400: #9aa3b2;
+  --gray-500: #6f7888;
+  --gray-600: #515a69;
+  --gray-700: #3c4452;
+  --gray-800: #262c36;
+  --gray-900: #161a22;
+
+  --white: #ffffff;
+
+  /* ============================================ */
+  /* Semantic Tokens (Use these in components)  */
+  /* ============================================ */
+
+  /* --color-primary: var(--indigo-600); */
+  --color-primary: mediumblue;
+  --color-primary-hover: blue;
+  --color-primary-active: var(--indigo-800);
+  --color-primary-soft: var(--indigo-50);
+
+  /* Secondary */
+  --color-secondary: var(--violet-500);
+  --color-secondary-hover: var(--violet-600);
+  --color-secondary-soft: var(--violet-50);
+
+  /* Status */
+  --color-success: var(--green-500);
+  --color-success-hover: var(--green-600);
+  --color-success-soft: var(--green-50);
+
+  --color-danger: var(--red-500);
+  --color-danger-hover: var(--red-600);
+  --color-danger-soft: var(--red-50);
+
+  --color-warning: var(--amber-500);
+  --color-warning-hover: var(--amber-600);
+  --color-warning-soft: var(--amber-50);
+
+  --color-info: var(--blue-500);
+  --color-info-hover: var(--blue-600);
+  --color-info-soft: var(--blue-50);
+
+  /* Backgrounds */
+  --color-background: ghostwhite;
+  --color-surface: var(--white);
+  --color-surface-secondary: var(--gray-50);
+  --color-surface-hover: var(--gray-100);
+  --color-surface-active: var(--gray-200)
+
+  /* Text */
+  --color-text: black;
+  --color-text-secondary: var(--gray-600);
+  --color-text-muted: gray;
+  --color-text-disabled: var(--gray-300);
+
+  /* Borders */
+  --color-border: var(--gray-250);
+  --color-border-light: var(--gray-150);
+  --color-border-hover: var(--gray-400);
+  --color-border-focus: var(--indigo-500);
+  --color-border-error: var(--red-500);
+
+  /* Interactive overlays */
+  --color-overlay: rgba(24, 24, 27, 0.55);
+  /* based on gray-900 */
+  --color-backdrop: rgba(24, 24, 27, 0.3);
+
+  --color-header: var(--gray-150);
+  --color-footer: var(--gray-100);
+
+  /* Table colors */
+  --color-table-head: var(--gray-100);
+  --color-table: aliceblue;
+  --color-table-row: white;
+  --color-table-primary-action: DodgerBlue;
+  --color-table-danger-action: Salmon;
+
+
+  /* ============================================ */
+  /* Layout Constants                            */
+  /* ============================================ */
+  --navbar-height: 64px;
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 64px;
+
+  /* Content widths - using Tailwind scale */
+  --container-xs: 480px;
+  --container-sm: 640px;
+  --container-md: 768px;
+  --container-lg: 1024px;
+  --container-xl: 1280px; /* standard */
+  --container-2xl: 1536px;
+}

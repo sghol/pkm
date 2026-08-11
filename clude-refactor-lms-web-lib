@@ -1,0 +1,19 @@
+Given how you've built this so far — custom SPA router, stateless Card
+components, in-memory auth state, no bundler — the smart move for v2 isn't
+swapping in a framework. It's picking targeted tools that each solve one real
+bottleneck, so you can land them branch-by-branch without a rewrite. Here's a
+tiered list, cheapest/lowest-risk first: Tier 0 — zero dependencies, pure
+browser APIs These cost you nothing to adopt and are honestly the biggest
+"impress other developers" move, because using the platform well instead of
+reaching for a library signals seniority.
+
+Dynamic import() for route-level code splitting. Your SPA router can lazy-load
+each panel's JS only when navigated to — no bundler required, native ES modules
+already support this. <template> elements instead of building HTML via string
+concatenation — cheaper cloning, no re-parsing. Web Components (Custom Elements
++ Shadow DOM) — a natural next step for your Card pattern. Gives you real
+encapsulation (scoped styles, no leaking CSS) without adopting a framework.
+IntersectionObserver for lazy-loading images/lists and building virtual
+scrolling for big class rosters/gradebooks. Service Worker + Cache API for
+asset caching — real perceived-performance win for repeat visits, especially
+relevant if your users are on slower Iranian ISPs.

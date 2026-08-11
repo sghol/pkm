@@ -1,0 +1,37 @@
+
+export default function EntryExit({ id }) {
+//   let table = null;
+//   return {
+//     async render() {
+//       const template = await loadTemplate(htmlPath);
+//
+//       // Just render the template - Tabulator will fill #content in mount()
+//       return renderTemplate(template, {
+//         classStdHref: href(`classrooms/${id}/students`),
+//         classCourseHref: href(`classrooms/${id}/courses`),
+//         classEntryExitHref: href(`classroom/${id}/entry-exit`),
+//       });
+//     },
+//
+//     async mount() {
+//       // get students of the classroom
+//       const students = await service.classrooms.students(id);
+//
+//       // get the div to put the table on it
+//       const container = document.getElementById("content");
+//       if (!container) return;
+//
+//       table = new Tabulator(container, {
+//         data: students,
+//         columns,
+//       });
+//     },
+//     cleanup() {
+//       if (table) {
+//         table.destroy();
+//         table = null;
+//       }
+//     },
+//   };
+// }
+//

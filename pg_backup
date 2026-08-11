@@ -1,0 +1,10 @@
+-- data only backup
+pg_dump --data-only --inserts -U lms_user -h localhost -p 5432 lms_db > C:\backup_data.sql
+
+
+-- full backup with tabe schemes
+pg_dump -U lms_user -h localhost -p 5432 lms_db > C:\full_backup.sql
+
+
+-- apply back-up
+psql -U lms_user -h localhost -p 5432 lms_db < C:\backup_data.sql
