@@ -1,0 +1,15 @@
+Why /classrooms/{id}/attendances is the REST Standard REST is fundamentally
+about resources and their hierarchy. An attendance record doesn't exist in a
+vacuum; it belongs to a specific classroom (and a specific student, on a
+specific date). The standard REST convention for nested resources is:
+/parent-resource/{parent_id}/child-resource Why this is better than
+/attendances/classroom/{id}:
+
+    Clear Scope: It explicitly says, "I want the attendances for this specific
+    classroom." Consistency: You already have
+    /classroom-courses/{id}/attendances for teachers. Using
+    /classrooms/{id}/attendances for managers keeps your API perfectly
+    symmetrical and predictable. RESTful Purity: /attendances/classroom/{id}
+    reads more like an RPC function call (getAttendancesForClassroom) rather
+    than a RESTful resource path. Senior developers generally prefer true REST
+    hierarchy.

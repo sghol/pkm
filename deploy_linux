@@ -1,0 +1,17 @@
+upload backend binary and dist/
+
+
+postgres setup
+
+# List clusters
+pg_lsclusters
+
+# Start the default cluster (usually "main" with version 15/16)
+pg_ctlcluster 15 main start
+
+# verify it is running
+pg_isready
+
+# install nginx 
+sudo apt update
+sudo apt install -y nginx
