@@ -1,0 +1,186 @@
+
+// Dasbhoard
+// manager main entry point
+//
+// core imports
+import { api } from "@api/fetch.js";
+import { context } from "@state/context.js";
+
+// utils
+import { formatPrice } from "@utils/formatter.js";
+import { toLocalISOString } from "@utils/date.js";
+
+// components
+import { ActionMenu } from "@components/ActionMenu/ActionMenu.js";
+import { ChartCard } from "@components/Chart/Chart.js";
+import { toast } from "@components/Toast/Toast.js";
+
+// value
+const ctx = context.get();
+if (!ctx) console.warn("no context found!");
+const termId = ctx.termId;
+
+// page function
+export default function Dashboard() {
+  let smsRecharge = null;
+  let users = [];
+  let absentChart = null;
+  let lateChart = null;
+  let line = null;
+
+  return {
+    async render() {
+      let response = await api.get("/users");
+      if (!response.success) {
+        toast.error("خطا در دریافت کاربران از سرور");
+      }
+      users = response.data;
+
+      response = await api.get("/tenants/sms-balance");
+      if (!response.success) {
+        toast.error("خطا در دریافت باقیمانده پیامک");
+      }
+      const smsBalance = response.data.sms_balance;
+
+      smsRecharge = ActionMenu({
+        text: "شارژ تعداد پیامک",
+        outline: true,
+        items: [
+          {
+            label: `1000 پیامک : ${formatPrice(190000)}`,
+            onClick: () => console.log("1000"),
+          },
+          {
+            label: `2000 پیامک : ${formatPrice(380000)}`,
+            onClick: () => console.log("1000"),
+          },
+          {
+            label: `3000 پیامک : ${formatPrice(580000)}`,
+            onClick: () => console.log("1000"),
+          },
+          {
+            label: `5000 پیامک : ${formatPrice(950000)}`,
+            onClick: () => console.log("1000"),
+          },
+        ],
+      });
+
+      // extract only date part
+      // const startDate = toLocalISOString(new Date()).split("T")[0];
+      // const endDate = startDate;
+      // response = await api.get(
+      //   `/attendance/tenant/summary?start_date=${startDate}&end_date=${endDate}&term_id=${termId}`,
+      // );
+      // if (!response.success) {
+      //   console.error(response.error, response.code);
+      //   toast.error("خطا در دریافت داده حضور و غیاب");
+      // }
+      //
+      // data
+      // const attendances = response.data;
+
+      // // pie chart for absent
+      // absentChart = ChartCard({
+      //   data: {
+      //     labels: ["غیبت", "حضور"],
+      //     datasets: [
+      //       {
+      //         data: [attendances.absent, attendances.present],
+      //         backgroundColor: ["#dc3545", "#198754"],
+      //       },
+      //     ],
+      //   },
+      //   options: {
+      //     plugins: {
+      //       datalabels: {
+      //         anchor: "right",
+      //         align: "right",
+      //         formatter: (value, context) => {
+      //           const label = context.chart.data.labels[context.dataIndex];
+      //           return `${label}: ${value}`;
+      //         },
+      //         // Optional styling
+      //         color: "#000000",
+      //         font: { weight: "bold", size: 12 },
+      //       },
+      //     },
+      //   },
+      // });
+      //
+      // // late
+      // lateChart = ChartCard({
+      //   data: {
+      //     labels: ["تاخیر", "حضور"],
+      //     datasets: [
+      //       {
+      //         data: [attendances.late, attendances.present],
+      //         backgroundColor: ["#fae20c", "#198754"],
+      //       },
+      //     ],
+      //   },
+      //   options: {
+      //     plugins: {
+      //       datalabels: {
+      //         anchor: "right",
+      //         align: "right",
+      //         formatter: (value, context) => {
+      //           const label = context.chart.data.labels[context.dataIndex];
+      //           return `${label}: ${value}`;
+      //         },
+      //         color: "#000",
+      //         font: { weight: "bold", size: 12 },
+      //       },
+      //     },
+      //   },
+      // });
+      //
+      //
+      // console.log(attendances);
+
+      // Line chard
+       line = ChartCard({
+        title: "غیبت دانش آموز",
+        type: "line",
+        data: {
+          labels: ["شنبه", "یکشنبه", "دوشنبه", "سه شنبه", "چهارشنبه", "پنج شنبه", "جمعه"],
+          datasets: [
+            {
+              label: "درآمد",
+              data: [10, 12, 9, 3, 12, 9, 18],
+              borderColor: "#22c55e",
+              backgroundColor: "rgba(34, 197, 94, 0.1)",
+              tension: 0.3,
+              fill: true,
+            },
+          ],
+        },
+      });
+
+      return `
+        <div class="page-body">
+          <div class="flex gap-4 items-center">
+            <strong>تعداد پیامک: ${smsBalance} عدد</strong>
+            ${await smsRecharge.render()}
+          </div>
+          ${line.render()}
+          <div class="flex flex-col gap-2 md:flex-row">
+          </div>
+        </div>
+      `;
+    },
+
+    mount() {
+      smsRecharge?.mount();
+      // absentChart?.mount();
+      // lateChart?.mount();
+      line?.mount();
+    },
+
+    cleanup() {
+      smsRecharge?.cleanup();
+      // absentChart?.cleanup();
+      // lateChart?.cleanup();
+      line?.cleanup();
+    },
+  };
+}

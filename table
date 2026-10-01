@@ -1,0 +1,1211 @@
+// previously i had this style
+.table-container {
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow: auto;
+  border: 1px solid var(--gray-500);
+  background-color: var(--white);
+  border-radius: 0.25rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  background-color: #fdf2f8; /* even rows */
+  box-shadow: var(--shadow-sm);
+  border-spacing: 0;
+  white-space: nowrap;
+}
+
+.table thead {
+  position: sticky;
+  top: 0;
+  background: var(--gray-50); /* match table background */
+  z-index: 1;
+  padding: 5rem;
+  white-space: nowrap;
+}
+
+.table th {
+  text-align: right;
+  white-space: nowrap;
+  background: white;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: gray;
+  border-left: 1px solid var(--gray-500);
+  padding: 0.5rem 0.5rem;
+}
+
+.table th:last-child {
+  border-left: 0;
+}
+
+.table td {
+  text-align: right;
+  padding: 0.5rem;
+  font-size: 0.9rem;
+  color: black;
+  border-top: 1px solid var(--gray-500);
+  border-left: 1px solid var(--gray-500);
+  white-space: nowrap;
+  word-break: keep-all; /* don't break inside words */
+  overflow-wrap: normal;
+}
+
+.table td:last-child {
+  border-left: 0;
+}
+
+.table tbody {
+  white-space: nowrap;
+  border: 3px dashed red;
+}
+
+.table tbody tr {
+  transition: background-color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.table tbody tr:nth-child(odd) {
+  background-color: #f0fdf4;
+}
+
+.table tbody tr:hover {
+}
+
+/* on table row hover change style of clickable cell */
+.table tbody tr:hover td.clickable-cell {
+  cursor: pointer;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--color-primary);
+
+
+
+}
+
+.table .empty-state {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  background-color: white;
+  height: 100%;
+  min-height: 100%;
+}
+
+.table .table-column--sm {
+  width: 2rem;
+}
+
+.table .table-cell--muted {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 768px) {
+  .table td {
+    white-space: normal;
+  }
+}
+
+.table .status--approved {
+  color: var(--color-success);
+  color: green;
+}
+
+.table .status--rejected {
+  color: var(--color-danger);
+}
+
+.table .status--pending {
+  color: var(--color-info);
+}
+
+/* The column holding the drag icon */
+.drag-handle-cell {
+  min-width: 32px;
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+}
+
+/* The actual icon */
+.drag-handle {
+  /* font-size: 1.2rem; */
+  color: black;
+  transition: color 0.2s;
+}
+
+.drag-handle:hover {
+  color: #3b82f6; /* Tailwind blue-500 */
+}
+
+/* SortableJS built-in classes for smooth UX */
+.sortable-ghost {
+  opacity: 0.4;
+  background-color: #f1f5f9; /* Tailwind slate-100 */
+}
+
+.sortable-chosen {
+  background-color: #eff6ff; /* Tailwind blue-50 */
+  cursor: grabbing;
+}
+
+.table-column-xs {
+  width: 1rem;
+}
+.table-column-sm {
+  width: 3rem;
+}
+
+.table td,
+.table td * {
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+}
+
+this was acting the way i want in terms of table width scrolling the problem was scroll y axis which scroll was goes over header because we was scrolling table container not the table body which i solved in the version i gave you so in term of content fiting or not this version is the way i want the table acts so could you help to fix it 
+
+the old versioin js
+// src/ui/Table/Table.js
+import { icon } from "@app/icons.js";
+
+import "./Table.css";
+
+// external
+import Sortable from "sortablejs";
+
+export function Table({
+  columns,
+  data,
+  onRowClick,
+  onSelectionChange,
+  onAction,
+  onReorder,
+  initialSelectedIds = [],
+  emptyMessage = "داده ای موجود نیست",
+}) {
+  let container = null;
+  let currentData = data;
+  let originalData = data;
+  // let selectedIds = new Set();
+  let selectedIds = new Set(initialSelectedIds.map((id) => String(id)));
+  let isReorderMode = false;
+  let sortableInstance = null;
+  const tableId = `table-${Math.random().toString(36).substring(2, 11)}`;
+
+  function getSelectedRows() {
+    return originalData.filter(
+      (row) => row.id && selectedIds.has(String(row.id)),
+    );
+  }
+
+  return {
+    render() {
+      const tableHead = columns
+        .map((col) => {
+          const classes = col.headStyle ? `class="${col.headStyle}"` : "";
+          return `<th ${classes}>${col.label}</th>`;
+        })
+        .join("");
+
+      const tableBody = buildRows(currentData);
+
+      return `
+        <div id="${tableId}" class="table-container">
+          <table class="table">
+            <thead>
+              <tr>
+                ${tableHead}
+              </tr>
+            </thead>
+            <tbody class="table-body debug">
+              ${tableBody}
+            </tbody>
+          </table>
+        </div>
+      `;
+    },
+
+    mount() {
+      container = document.getElementById(tableId);
+      // if onClick provided in columns array for a column object
+      const hasColumnClick = columns.some(
+        (col) => typeof col.onClick === "function",
+      );
+
+      // on row click event listener
+      if ((onRowClick || hasColumnClick) && container) {
+        container.addEventListener("click", handleRowClick);
+      }
+
+      // on button click
+      if (onAction && container) {
+        container.addEventListener("click", handleButtonClick);
+      }
+
+      // on check change event listener
+      container?.addEventListener("change", handleCheckboxChange);
+
+      // init sortable
+      const tbody = container.querySelector("tbody");
+      if (tbody && isReorderMode) {
+        sortableInstance = Sortable.create(tbody, {
+          handle: ".drag-handle", // Only allow dragging via this specific class
+          animation: 150, // Smooth animation in ms
+          ghostClass: "sortable-ghost", // CSS class for the drop placeholder
+          chosenClass: "sortable-chosen", // CSS class for the item being dragged
+          onEnd: (evt) => {
+            // 🌟 SYNC STATE: Update the data array when drag ends
+            const oldIndex = evt.oldIndex;
+            const newIndex = evt.newIndex;
+
+            if (oldIndex !== newIndex) {
+              // Move the item in the array
+              const movedItem = currentData.splice(oldIndex, 1)[0];
+              currentData.splice(newIndex, 0, movedItem);
+
+              // Also update originalData to keep them in sync
+              const originalIndex = originalData.findIndex(
+                (r) => r.id === movedItem.id,
+              );
+              if (originalIndex !== -1) {
+                originalData.splice(originalIndex, 1);
+                originalData.splice(newIndex, 0, movedItem);
+              }
+
+              // Notify parent component
+              if (onReorder) {
+                onReorder(currentData, movedItem, oldIndex, newIndex);
+              }
+            }
+          },
+        });
+      } // end sortable
+
+      this.update(currentData);
+    },
+
+    // update table data, useful on live search
+    update(newData) {
+      // Preserve selectedIds – do NOT clear them
+      currentData = newData;
+      if (!container) return;
+
+      const tbody = container.querySelector("tbody");
+      if (tbody) {
+        tbody.innerHTML = buildRows(currentData);
+      }
+
+      // Re‑apply checked state from the persisted selection set
+      const rowCheckboxes = container.querySelectorAll(
+        'input[name="rowCheck"]',
+      );
+      let allChecked = rowCheckboxes.length > 0;
+      rowCheckboxes.forEach((cb) => {
+        const id = cb.dataset.id;
+        if (id && selectedIds.has(id)) {
+          cb.checked = true;
+        } else {
+          allChecked = false;
+        }
+      });
+
+      // Update the “Select All” checkbox
+      const selectAll = container?.querySelector("#selectAll");
+      if (selectAll) {
+        selectAll.checked = allChecked;
+      }
+
+      // The selection set itself didn’t change, so no need to call onSelectionChange.
+    },
+
+    getSelected() {
+      return getSelectedRows();
+    },
+
+    getSelectedIds() {
+      const selected = this.getSelected();
+      return selected.map((item) => item.id);
+    },
+
+    setSelectedIds(ids) {
+      selectedIds = new Set(ids.map(String));
+      this.update(currentData);
+    },
+
+    // get original data
+    getData() {
+      return originalData;
+    },
+
+    setData(data) {
+      originalData = data;
+      currentData = data;
+      this.update(data);
+    },
+
+    // Add a row to the table
+    add(row) {
+      currentData.unshift(row);
+      this.update(currentData);
+    },
+
+    // delete selected rows
+    deleteSelected() {
+      const selectedRows = getSelectedRows(); // helper we already have
+      if (selectedRows.length === 0) return [];
+
+      const ids = selectedRows.map((row) => row.id);
+
+      // Update original data – remove selected rows
+      originalData = originalData.filter((row) => !ids.includes(row.id));
+
+      // Update current data (the displayed subset)
+      currentData = currentData.filter((row) => !ids.includes(row.id));
+
+      // Clear internal selection
+      selectedIds.clear();
+
+      // Re-render the table with the cleaned data
+      this.update(currentData);
+
+      // Notify parent that selection is now empty
+      if (onSelectionChange) onSelectionChange([]);
+
+      return selectedRows; // caller can extract IDs for the API
+    },
+
+    // delete a row id : used width delete button exists each row in table
+    delete(index) {
+      originalData.splice(index, 1); // delete one item at the index
+      currentData = originalData; // update the dataset on table
+      this.update(currentData); // update table view
+    },
+
+    // uncheck selected rows, usefull onCancel button
+    clearSelection() {
+      selectedIds.clear();
+      // Re‑run the checkbox re‑application to uncheck everything
+      this.update(currentData); // or just manually uncheck and notify
+      if (onSelectionChange) onSelectionChange([]);
+    },
+
+    // key could be Fn too
+    groupBy(key) {
+      const getKey = typeof key === "function" ? key : (item) => item[key];
+      const groups = new Map();
+
+      for (const item of originalData) {
+        const key = getKey(item);
+        if (!groups.has(key)) {
+          groups.set(key, []);
+        }
+        groups.get(key).push(item);
+      }
+      return groups;
+    },
+
+    getContainer() {
+      return container;
+    },
+
+    async toggleReorderMode() {
+      isReorderMode = !isReorderMode;
+
+      // 1. Destroy old Sortable instance if turning off
+      if (sortableInstance) {
+        sortableInstance.destroy();
+        sortableInstance = null;
+      }
+
+      if (container) {
+        // 2. 🌟 Update the table header to add/remove the drag column
+        const thead = container.querySelector("thead");
+        if (thead) {
+          let tableHeadHTML = "";
+
+          // Add empty header cell for the drag handle if mode is active
+          if (isReorderMode) {
+            tableHeadHTML += `<th class="drag-handle-col" style="width: 40px; text-align: center;"></th>`;
+          }
+
+          // Add the rest of the columns
+          tableHeadHTML += columns
+            .map((col) => {
+              const classes = col.headStyle ? `class="${col.headStyle}"` : "";
+              return `<th ${classes}>${col.label}</th>`;
+            })
+            .join("");
+
+          thead.innerHTML = `<tr>${tableHeadHTML}</tr>`;
+        }
+
+        // 3. Update the table body (this calls buildRows, which already checks isReorderMode)
+        this.update(currentData);
+
+        // 4. Re-initialize Sortable if turning on
+        if (isReorderMode) {
+          const tbody = container.querySelector("tbody");
+          if (tbody) {
+            sortableInstance = Sortable.create(tbody, {
+              handle: ".drag-handle",
+              animation: 150,
+              ghostClass: "sortable-ghost",
+              onEnd: (evt) => {
+                const oldIndex = evt.oldIndex;
+                const newIndex = evt.newIndex;
+
+                if (oldIndex !== newIndex) {
+                  // Update currentData
+                  const movedItem = currentData.splice(oldIndex, 1)[0];
+                  currentData.splice(newIndex, 0, movedItem);
+
+                  // Update originalData to keep them perfectly in sync
+                  const originalIndex = originalData.findIndex(
+                    (r) => String(r.id) === String(movedItem.id),
+                  );
+                  if (originalIndex !== -1) {
+                    originalData.splice(originalIndex, 1);
+                    originalData.splice(newIndex, 0, movedItem);
+                  }
+
+                  // Notify parent component
+                  if (onReorder) {
+                    onReorder(currentData, movedItem, oldIndex, newIndex);
+                  }
+                }
+              },
+            });
+          }
+        }
+      }
+    },
+
+    isReorderActive() {
+      return isReorderMode;
+    },
+
+    cleanup() {
+      // sortable
+      if (sortableInstance) {
+        sortableInstance.destroy();
+        sortableInstance = null;
+      }
+      container?.removeEventListener("click", handleRowClick);
+      container?.removeEventListener("change", handleCheckboxChange);
+      container?.removeEventListener("click", handleButtonClick);
+
+      selectedIds.clear();
+
+      container = null;
+    },
+  };
+
+  // build all rows
+  function buildRows(data) {
+    if (!data || data.length === 0) {
+      return `<tr><td colspan="${columns.length + (isReorderMode ? 1 : 0)}" class="empty-state">${emptyMessage}</td></tr>`;
+    }
+    return data.map((row, index) => buildRow(row, index)).join("");
+  }
+
+  // build a row
+  function buildRow(row, index) {
+    const dataId = row.id ? `data-id="${row.id}"` : "";
+
+    // add drag handler to each row if reorder mode is true
+    let dragHandleCell = "";
+    if (isReorderMode) {
+      dragHandleCell = `<td class="drag-handle-cell"><span class="drag-handle">${icon("arrowDownUp")}</span></td>`;
+    }
+
+    const cells = columns.map((col) => buildCell(col, row, index)).join("");
+    return `<tr data-index="${index}" ${dataId}>${dragHandleCell}${cells}</tr>`;
+  }
+
+  // build each row cell data
+  function buildCell(col, row, index) {
+    const value = col.apply
+      ? col.apply(row[col.key], row, index)
+      : (row[col.key] ?? "");
+
+    const dataLabel = col.labelText ?? col.label;
+    const hideLabelClass = col.hideLabel ? ' class="hide-label"' : "";
+    const cellStyle = col.cellStyle ? `class="${col.cellStyle}"` : "";
+
+    return `<td data-column-key="${col.key}" data-label="${dataLabel}"${hideLabelClass} ${cellStyle}>${value}</td>`;
+  }
+
+  function handleRowClick(e) {
+    // Ignore clicks on action buttons or checkboxes inside the row
+    if (
+      e.target.closest("button[data-action]") ||
+      e.target.closest('input[name="rowCheck"]')
+    ) {
+      return;
+    }
+
+    const cell = e.target.closest("td[data-column-key]");
+    const row = e.target.closest("tr[data-index]");
+    if (!cell || !row) return;
+
+    const column = columns.find((col) => col.key === cell.dataset.columnKey);
+    const index = parseInt(row.dataset.index);
+    const rowData = currentData[index];
+
+    if (column?.onClick) {
+      column.onClick(rowData, index, e);
+      return;
+    }
+
+    if (column?.clickable === false) return;
+    onRowClick?.(rowData, index, e);
+  }
+
+  function handleCheckboxChange(e) {
+    const target = e.target;
+
+    // Select all toggles
+    if (target.id === "selectAll") {
+      const isChecked = target.checked;
+      const rowCheckboxes = container.querySelectorAll(
+        'input[name="rowCheck"]',
+      );
+
+      rowCheckboxes.forEach((cb) => {
+        cb.checked = isChecked;
+        const id = cb.dataset.id;
+
+        // ??
+        if (id) isChecked ? selectedIds.add(id) : selectedIds.delete(id);
+      });
+
+      if (onSelectionChange) onSelectionChange(getSelectedRows());
+      return;
+    }
+
+    // Select individal checkbox
+    if (target.name === "rowCheck") {
+      const id = target.dataset.id;
+      if (!id) return;
+
+      target.checked ? selectedIds.add(id) : selectedIds.delete(id);
+
+      // If any row is unchecked, also uncheck select‑all
+      const selectAll = container.querySelector("#selectAll");
+      if (selectAll && !target.checked) {
+        selectAll.checked = false;
+      }
+      // Notify parent
+      if (onSelectionChange) onSelectionChange(getSelectedRows());
+      return;
+    }
+  }
+
+  // button click
+  function handleButtonClick(e) {
+    const button = e.target.closest("button[data-action]");
+    if (!button) return;
+    const action = button.dataset.action;
+    const rowEl = button.closest("tr[data-index]");
+    if (!rowEl) return;
+    const index = parseInt(rowEl.dataset.index);
+    const row = currentData[index];
+    onAction(action, row, index, e);
+  }
+}
+
+
+the new version which i am not happy with the content alignment squishing or extra largin with if we use hard code with
+/* =======================*/
+/* Table component styles */
+/* =======================*/
+
+.table {
+  --color-table-border: var(--gray-500);
+  border-collapse: separate;
+  border-spacing: 0;
+  background-color: transparent;
+  box-shadow: var(--shadow-md);
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-table-border);
+  border-radius: 0.25rem;
+}
+
+.table thead {
+  display: block;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-radius: 0.35rem 0.25rem 0 0;
+}
+
+.table thead::-webkit-scrollbar {
+  display: none;
+}
+
+.table tbody {
+  display: block;
+  flex: 1;
+  overflow: auto;
+  width: 100%;
+  border-radius: 0 0 0.25rem 0.25rem;
+}
+
+.table thead tr,
+.table tbody tr {
+  display: flex;
+  width: max-content;     /* row grows to fit content */
+  min-width: 100%;
+}
+
+/* Cell styling */
+.table th,
+.table td {
+  flex: 1 1 auto;
+  padding: 0.5rem;
+  font-size: 0.9rem;
+  border-left: 1px solid var(--gray-500);
+  border-top: 1px solid var(--gray-500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis; /* Gracefully handles long text in fixed columns */
+}
+
+.table th {
+  background-color: var(--gray-50);
+  font-weight: 600;
+  color: var(--gray-800);
+  border-bottom: 1px solid var(--color-table-border);
+  border-top: 0;
+}
+
+.table th:last-child,
+.table td:last-child {
+  border-left: 0;
+}
+
+.table tbody tr:nth-child(odd) {
+  background-color: var(--green-50);
+}
+
+.table tbody tr:nth-child(even) {
+  background-color: var(--red-50);
+}
+
+.table tbody tr.selected {
+  background-color: var(--yellow-100) !important;
+}
+
+.table tbody tr:first-child td {
+  border-top: 0;
+}
+
+/* Clickable cell styles */
+.table td.clickable-cell {
+  color: var(--blue-800);
+  cursor: pointer;
+}
+
+.table td.clickable-cell:hover {
+  text-decoration: underline;
+}
+
+/* Empty state */
+.table .empty-state {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  background-color: white;
+  height: 100%;
+  min-height: 100%;
+}
+
+/* Drag and Drop / SortableJS Styles */
+.drag-handle {
+  color: black;
+  transition: color 0.2s;
+}
+
+.drag-handle:hover {
+  color: #3b82f6;
+}
+
+.drag-handle-cell {
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+}
+
+.drag-handle-col,
+.drag-handle-cell {
+  width: 2rem;
+}
+
+.sortable-ghost {
+  opacity: 0.4;
+  background-color: #f1f5f9;
+}
+
+.sortable-chosen {
+  background-color: #eff6ff;
+  cursor: grabbing;
+}
+
+
+// the js
+// src/ui/Table/Table.js
+import { icon } from "@app/icons.js";
+import { getRandomId } from "@utils/random.js";
+
+import "./Table.css";
+
+// external
+import Sortable from "sortablejs";
+
+export function Table({
+  columns,
+  data,
+  onRowClick,
+  onSelectionChange,
+  onAction,
+  onReorder,
+  initialSelectedIds = [],
+  emptyMessage = "داده ای موجود نیست",
+}) {
+  let container = null;
+  let currentData = data;
+  let originalData = data;
+  // let selectedIds = new Set();
+  let selectedIds = new Set(initialSelectedIds.map((id) => String(id)));
+  let isReorderMode = false;
+  let sortableInstance = null;
+  const tableId = getRandomId("table");
+
+  function getSelectedRows() {
+    return originalData.filter((row) => row.id && selectedIds.has(String(row.id)));
+  }
+
+  return {
+    render() {
+      const tableHead = columns
+        .map((col) => {
+          const classes = col.columnStyle ? `class="${col.columnStyle}"` : "";
+          return `<th ${classes}>${col.label}</th>`;
+        })
+        .join("");
+
+      const tableBody = buildRows(currentData);
+
+      return `
+        <table class="table" id="${tableId}">
+          <thead>
+            <tr>
+              ${tableHead}
+            </tr>
+          </thead>
+          <tbody class="table-body">
+            ${tableBody}
+          </tbody>
+        </table>
+      `;
+    },
+
+    mount() {
+      container = document.getElementById(tableId);
+      // if onClick provided in columns array for a column object
+      const hasColumnClick = columns.some((col) => typeof col.onClick === "function");
+
+      // on row click event listener
+      if ((onRowClick || hasColumnClick) && container) {
+        container.addEventListener("click", handleRowClick);
+      }
+
+      // on button click
+      if (onAction && container) {
+        container.addEventListener("click", handleButtonClick);
+      }
+
+      // on check change event listener
+      container?.addEventListener("change", handleCheckboxChange);
+
+      // sync thead to scroll with tbody
+      const thead = container.querySelector("thead");
+      const tbody = container.querySelector("tbody");
+      tbody?.addEventListener("scroll", () => {
+        thead.scrollLeft = tbody.scrollLeft;
+      });
+
+      // init sortable
+      if (tbody && isReorderMode) {
+        sortableInstance = Sortable.create(tbody, {
+          handle: ".drag-handle", // Only allow dragging via this specific class
+          animation: 150, // Smooth animation in ms
+          ghostClass: "sortable-ghost", // CSS class for the drop placeholder
+          chosenClass: "sortable-chosen", // CSS class for the item being dragged
+          onEnd: (evt) => {
+            // 🌟 SYNC STATE: Update the data array when drag ends
+            const oldIndex = evt.oldIndex;
+            const newIndex = evt.newIndex;
+
+            if (oldIndex !== newIndex) {
+              // Move the item in the array
+              const movedItem = currentData.splice(oldIndex, 1)[0];
+              currentData.splice(newIndex, 0, movedItem);
+
+              // Also update originalData to keep them in sync
+              const originalIndex = originalData.findIndex((r) => r.id === movedItem.id);
+              if (originalIndex !== -1) {
+                originalData.splice(originalIndex, 1);
+                originalData.splice(newIndex, 0, movedItem);
+              }
+
+              // Notify parent component
+              if (onReorder) {
+                onReorder(currentData, movedItem, oldIndex, newIndex);
+              }
+            }
+          },
+        });
+      } // end sortable
+
+      this.update(currentData);
+    },
+
+    // update table data, useful on live search
+    update(newData) {
+      // Preserve selectedIds – do NOT clear them
+      currentData = newData;
+      if (!container) return;
+
+      const tbody = container.querySelector("tbody");
+      if (tbody) {
+        tbody.innerHTML = buildRows(currentData);
+      }
+
+      // Re‑apply checked state from the persisted selection set
+      const rowCheckboxes = container.querySelectorAll('input[name="rowCheck"]');
+      let allChecked = rowCheckboxes.length > 0;
+      rowCheckboxes.forEach((cb) => {
+        const id = cb.dataset.id;
+        if (id && selectedIds.has(id)) {
+          cb.checked = true;
+        } else {
+          allChecked = false;
+        }
+      });
+
+      // Update the “Select All” checkbox
+      const selectAll = container?.querySelector("#selectAll");
+      if (selectAll) {
+        selectAll.checked = allChecked;
+      }
+
+      // The selection set itself didn’t change, so no need to call onSelectionChange.
+    },
+
+    getSelected() {
+      return getSelectedRows();
+    },
+
+    getSelectedIds() {
+      const selected = this.getSelected();
+      return selected.map((item) => item.id);
+    },
+
+    setSelectedIds(ids) {
+      selectedIds = new Set(ids.map(String));
+      this.update(currentData);
+    },
+
+    // get original data
+    getData() {
+      return originalData;
+    },
+
+    setData(data) {
+      originalData = data;
+      currentData = data;
+      this.update(data);
+    },
+
+    // Add a row to the table
+    add(row) {
+      currentData.unshift(row);
+      this.update(currentData);
+    },
+
+    // delete selected rows
+    deleteSelected() {
+      const selectedRows = getSelectedRows(); // helper we already have
+      if (selectedRows.length === 0) return [];
+
+      const ids = selectedRows.map((row) => row.id);
+
+      // Update original data – remove selected rows
+      originalData = originalData.filter((row) => !ids.includes(row.id));
+
+      // Update current data (the displayed subset)
+      currentData = currentData.filter((row) => !ids.includes(row.id));
+
+      // Clear internal selection
+      selectedIds.clear();
+
+      // Re-render the table with the cleaned data
+      this.update(currentData);
+
+      // Notify parent that selection is now empty
+      if (onSelectionChange) onSelectionChange([]);
+
+      return selectedRows; // caller can extract IDs for the API
+    },
+
+    // delete a row id : used width delete button exists each row in table
+    delete(index) {
+      originalData.splice(index, 1); // delete one item at the index
+      currentData = originalData; // update the dataset on table
+      this.update(currentData); // update table view
+    },
+
+    // uncheck selected rows, usefull onCancel button
+    clearSelection() {
+      selectedIds.clear();
+      // Re‑run the checkbox re‑application to uncheck everything
+      this.update(currentData); // or just manually uncheck and notify
+      if (onSelectionChange) onSelectionChange([]);
+    },
+
+    // key could be Fn too
+    groupBy(key) {
+      const getKey = typeof key === "function" ? key : (item) => item[key];
+      const groups = new Map();
+
+      for (const item of originalData) {
+        const key = getKey(item);
+        if (!groups.has(key)) {
+          groups.set(key, []);
+        }
+        groups.get(key).push(item);
+      }
+      return groups;
+    },
+
+    getContainer() {
+      return container;
+    },
+
+    async toggleReorderMode() {
+      isReorderMode = !isReorderMode;
+
+      // 1. Destroy old Sortable instance if turning off
+      if (sortableInstance) {
+        sortableInstance.destroy();
+        sortableInstance = null;
+      }
+
+      if (container) {
+        // 2. 🌟 Update the table header to add/remove the drag column
+        const thead = container.querySelector("thead");
+        if (thead) {
+          let tableHeadHTML = "";
+
+          // Add empty header cell for the drag handle if mode is active
+          if (isReorderMode) {
+            tableHeadHTML += `<th class="drag-handle-col"></th>`;
+          }
+
+          // Add the rest of the columns
+          tableHeadHTML += columns
+            .map((col) => {
+              const classes = col.columnStyle ? `class="${col.columnStyle}"` : "";
+              return `<th ${classes}>${col.label}</th>`;
+            })
+            .join("");
+
+          thead.innerHTML = `<tr>${tableHeadHTML}</tr>`;
+        }
+
+        // 3. Update the table body (this calls buildRows, which already checks isReorderMode)
+        this.update(currentData);
+
+        // 4. Re-initialize Sortable if turning on
+        if (isReorderMode) {
+          const tbody = container.querySelector("tbody");
+          if (tbody) {
+            sortableInstance = Sortable.create(tbody, {
+              handle: ".drag-handle",
+              animation: 150,
+              ghostClass: "sortable-ghost",
+              onEnd: (evt) => {
+                const oldIndex = evt.oldIndex;
+                const newIndex = evt.newIndex;
+
+                if (oldIndex !== newIndex) {
+                  // Update currentData
+                  const movedItem = currentData.splice(oldIndex, 1)[0];
+                  currentData.splice(newIndex, 0, movedItem);
+
+                  // Update originalData to keep them perfectly in sync
+                  const originalIndex = originalData.findIndex(
+                    (r) => String(r.id) === String(movedItem.id),
+                  );
+                  if (originalIndex !== -1) {
+                    originalData.splice(originalIndex, 1);
+                    originalData.splice(newIndex, 0, movedItem);
+                  }
+
+                  // Notify parent component
+                  if (onReorder) {
+                    onReorder(currentData, movedItem, oldIndex, newIndex);
+                  }
+                }
+              },
+            });
+          }
+        }
+      }
+    },
+
+    isReorderActive() {
+      return isReorderMode;
+    },
+
+    cleanup() {
+      // sortable
+      if (sortableInstance) {
+        sortableInstance.destroy();
+        sortableInstance = null;
+      }
+      container?.removeEventListener("click", handleRowClick);
+      container?.removeEventListener("change", handleCheckboxChange);
+      container?.removeEventListener("click", handleButtonClick);
+
+      selectedIds.clear();
+
+      container = null;
+    },
+  };
+
+  // build all rows
+  function buildRows(data) {
+    if (!data || data.length === 0) {
+      return `<tr><td colspan="${columns.length + (isReorderMode ? 1 : 0)}" class="empty-state">${emptyMessage}</td></tr>`;
+    }
+    return data.map((row, index) => buildRow(row, index)).join("");
+  }
+
+  // build a row
+  function buildRow(row, index) {
+    const dataId = row.id ? `data-id="${row.id}"` : "";
+    const isSelected = row.id && selectedIds.has(String(row.id));
+    const selectedClass = isSelected ? "selected" : "";
+
+    // add drag handler to each row if reorder mode is true
+    let dragHandleCell = "";
+    if (isReorderMode) {
+      dragHandleCell = `<td class="drag-handle-cell"><span class="drag-handle">${icon("arrowDownUp")}</span></td>`;
+    }
+
+    const cells = columns.map((col) => buildCell(col, row, index)).join("");
+    return `<tr data-index="${index}" ${dataId} class="${selectedClass}">${dragHandleCell}${cells}</tr>`;
+  }
+
+  // build each row cell data
+  function buildCell(col, row, index) {
+    const value = col.apply ? col.apply(row[col.key], row, index) : (row[col.key] ?? "");
+
+    const dataLabel = col.labelText ?? col.label;
+    const hideLabelClass = col.hideLabel ? ' class="hide-label"' : "";
+    const classes = [col.columnStyle, col.cellStyle].filter(Boolean).join(" ");
+    const classAttr = classes ? `class="${classes}"` : "";
+
+    return `<td data-column-key="${col.key}" data-label="${dataLabel}"${hideLabelClass} ${classAttr}>${value}</td>`;
+  }
+
+  function handleRowClick(e) {
+    // Ignore clicks on action buttons or checkboxes inside the row
+    if (e.target.closest("button[data-action]") || e.target.closest('input[name="rowCheck"]')) {
+      return;
+    }
+
+    const cell = e.target.closest("td[data-column-key]");
+    const row = e.target.closest("tr[data-index]");
+    if (!cell || !row) return;
+
+    const column = columns.find((col) => col.key === cell.dataset.columnKey);
+    const index = parseInt(row.dataset.index);
+    const rowData = currentData[index];
+
+    if (column?.onClick) {
+      column.onClick(rowData, index, e);
+      return;
+    }
+
+    if (column?.clickable === false) return;
+    onRowClick?.(rowData, index, e);
+  }
+
+  function handleCheckboxChange(e) {
+    const target = e.target;
+
+    // Select all toggles
+    if (target.id === "selectAll") {
+      const isChecked = target.checked;
+      const rowCheckboxes = container.querySelectorAll('input[name="rowCheck"]');
+
+      rowCheckboxes.forEach((cb) => {
+        cb.checked = isChecked;
+        const id = cb.dataset.id;
+        if (id) isChecked ? selectedIds.add(id) : selectedIds.delete(id);
+
+        // toggle the row class
+        const rowEl = cb.closest("tr");
+        rowEl?.classList.toggle("selected", isChecked);
+      });
+
+      if (onSelectionChange) onSelectionChange(getSelectedRows());
+      return;
+    }
+
+    // Select individal checkbox
+    if (target.name === "rowCheck") {
+      const id = target.dataset.id;
+      if (!id) return;
+
+      target.checked ? selectedIds.add(id) : selectedIds.delete(id);
+
+      // toggle the row class : toggle .select class
+      const rowEl = target.closest("tr");
+      rowEl?.classList.toggle("selected", target.checked);
+
+      // If any row is unchecked, also uncheck select‑all
+      const selectAll = container.querySelector("#selectAll");
+      if (selectAll && !target.checked) {
+        selectAll.checked = false;
+      }
+      // Notify parent
+      if (onSelectionChange) onSelectionChange(getSelectedRows());
+      return;
+    }
+  }
+
+  // button click
+  function handleButtonClick(e) {
+    const button = e.target.closest("button[data-action]");
+    if (!button) return;
+    const action = button.dataset.action;
+    const rowEl = button.closest("tr[data-index]");
+    if (!rowEl) return;
+    const index = parseInt(rowEl.dataset.index);
+    const row = currentData[index];
+    onAction(action, row, index, e);
+  }
+}

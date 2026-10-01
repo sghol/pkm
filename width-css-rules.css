@@ -1,0 +1,16 @@
+min-width  ≥  width  ≤  max-width
+
+min-width is a floor. The element can never be narrower than this.
+max-width is a ceiling. The element can never be wider than this.
+width is the preferred value — used if it falls between min and max.
+If width is below min-width, the floor wins (element is min-width).
+If width is above max-width, the ceiling wins (element is max-width).
+
+.el { width: 100px; min-width: 200px; max-width: 400px; }
+/* → 200px (min-width wins; width was below floor) */
+
+.el { width: 500px; min-width: 200px; max-width: 400px; }
+/* → 400px (max-width wins; width was above ceiling) */
+
+.el { width: 300px; min-width: 200px; max-width: 400px; }
+/* → 300px (width sits between min and max) */
