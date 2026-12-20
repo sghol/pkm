@@ -1,0 +1,6 @@
+
+Go naming convention
+====================
+    Verb + noune
+    ex: 
+        LoadEnvFile
