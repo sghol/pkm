@@ -1,0 +1,862 @@
+
+I have lms app on production which i built it with go in back-end and javascript in front.
+I didn't use any framework in both side.
+
+Why I did build the app in the way it is:
+When I was talking with boss 8 months ago i thought he wants a industray level
+app. I didn't think he might not know what he is talking about and I didn't
+think he might not have enough budget to hire someone, to help me.
+
+I seperate the front and back manage it in two git repo. make my life so hard.
+I am not regerate because i learn a lot. before this i didn't know much about
+this seperation and go nor much javascript.
+
+So the app is in production and works fine. 
+
+But managing app is a bit hard i have 20K LOC in back and 23K in front.
+
+In back the app is fully Rest API, we really don't need it to be. because we
+don't have any client rather than browser and we are not going to have it soon.
+i build bot with python but it just use very small part of the app
+
+in front i have custom router with cusome rules to render page. bascially i
+build a mini framework. managing state with javascript and featch data and
+render in DOM. 
+
+so what bother me i need to do smae thing twice for example i need to normalize
+data in front but we cannot sure user can pass it so we need to do in back for
+security reason, same think goes to routes tow router one in the back one in
+the front. same thing goes with validation. i guess this way of writting
+software has benefits but for solo dev is too much. and hostly it just my time
+an my health wasted boss don't care. i cannot belive i put all those sql code
+with scan and build all those repo methods while i can do it with sqlc
+
+So i decided to SSR with this stack
+- go, sqlc, goose, htmx, templ, alpine.js
+
+this means i am almost going to drop 20K LOC font code not all of them but most
+of them and thos going to be handle in back
+
+By doing these i have these goals:
+- Fix my mistakes on the origin lms app. mostly database design and obvivisouly
+  going SSR instead of SPA
+- Create a small neccessary api layer for other clients
+- Learn about SSR with go htmx and templ
+- Create mantainable and easy to sacle codebase.
+- Try to incerase peformance and keep bundles size even smaller (curreent is 16KB in back and 1.5MB in front)
+
+After doing this and possibly fixing my mistakes on tech choose and architact i
+am not going to put my own personal time on this project and working with the
+project i want.
+
+so i progress a little bit 
+here is the new project structure:
+
+```
+[saeed@dell mylms]$ tree -L 3 -F
+./
+├── bin/
+│   └── lms*
+├── cmd/
+│   └── server/
+│       └── main.go
+├── docs/
+│   ├── note
+│   ├── tasks
+│   └── versioning
+├── go.mod
+├── go.sum
+├── internal/
+│   ├── api/
+│   │   ├── response/
+│   │   ├── router.go
+│   │   └── user/
+│   ├── app/
+│   │   └── app.go
+│   ├── db/
+│   │   ├── db.go
+│   │   ├── migrations/
+│   │   ├── models.go
+│   │   ├── querier.go
+│   │   ├── queries/
+│   │   └── users.sql.go
+│   ├── modules/
+│   │   └── user/
+│   ├── platform/
+│   │   ├── buildinfo/
+│   │   ├── config/
+│   │   ├── context/
+│   │   ├── database/
+│   │   ├── health/
+│   │   ├── middleware/
+│   │   └── security/
+│   └── web/
+│       ├── htmx/
+│       ├── middleware/
+│       ├── pages/
+│       ├── router.go
+│       └── ui/
+├── Makefile
+├── scripts/
+│   ├── build.sh*
+│   ├── dev.sh*
+│   ├── generate.sh*
+│   ├── lib.sh*
+│   ├── migrate.sh*
+│   ├── psql.sh*
+│   └── tools.sh*
+├── sqlc.yaml
+└── static/
+    ├── css/
+    ├── embed.go
+    ├── fonts/
+    ├── img/
+    └── js/
+```
+
+So for the first step i would like to setup api layer then I can move on web layer.
+here is what i have 
+
+```go
+
+package main
+
+import (
+	"context"
+	"log"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/sghol/lms/internal/app"
+	"github.com/sghol/lms/internal/platform/config"
+	"github.com/sghol/lms/internal/platform/database"
+)
+
+func main() {
+	// Export env vars from env file
+	if err := config.LoadEnvFile(".env"); err != nil {
+		slog.Error("failed to load env file", "err", err)
+		os.Exit(1)
+	}
+
+	// Get env vars in a config struct
+	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		slog.Error("invalid config", "err", err)
+		os.Exit(1)
+	}
+
+	// Setup logging
+	setupLogging(cfg)
+
+	// Create database connection
+	pool, err := database.NewDB(cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	slog.Info("Database connected successfully")
+
+	// create new app
+	application := app.NewApp(pool, cfg)
+
+	// Listen for SIGINT / SIGTERM
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// Run the server in a goroutine so we can wait on the signal
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- application.Run()
+	}()
+
+	select {
+	case err := <-errCh:
+		if err != nil {
+			slog.Error("Server error", "err", err)
+			_ = application.Shutdown(ctx)
+			os.Exit(1)
+		}
+	case <-ctx.Done():
+		slog.Info("Shutdown signal received")
+	}
+
+	// Give in-flight requests up to 30s to finish
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if err := application.Shutdown(shutdownCtx); err != nil {
+		slog.Error("Graceful shutdown failed", "err", err)
+		os.Exit(1)
+	}
+}
+
+// setup default logging
+func setupLogging(cfg *config.Config) {
+	opts := &slog.HandlerOptions{
+		AddSource: true,
+		Level:     slog.LevelInfo,
+	}
+
+	// if we are in development mode make Level from Info to debug
+	if cfg.Environment != "production" {
+		opts.Level = slog.LevelDebug
+	}
+
+	var logHandler slog.Handler
+	if cfg.Environment == "production" {
+		logHandler = slog.NewJSONHandler(os.Stdout, opts)
+	} else {
+		logHandler = slog.NewTextHandler(os.Stdout, opts )
+	}
+
+	// Make the config global through all packages in the application
+	slog.SetDefault(slog.New(logHandler))
+	slog.Info("Starting LMS Core application...",
+		"environment", cfg.Environment,
+		"version", cfg.Version,
+		"timestamp", time.Now().UTC(),
+	)
+}
+
+```
+
+```internal/app/app.go
+
+package app
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/sghol/lms/internal/db"
+	"github.com/sghol/lms/internal/platform/config"
+	"github.com/sghol/lms/internal/platform/health"
+	"github.com/sghol/lms/internal/platform/middleware"
+	"github.com/sghol/lms/internal/platform/security"
+)
+
+type App struct {
+	server *http.Server
+	pool   *pgxpool.Pool
+	cfg    *config.Config
+}
+
+func NewApp(pool *pgxpool.Pool, cfg *config.Config) *App {
+
+	rootMux := http.NewServeMux()
+
+	// Platform public routes
+	hh := health.NewHandler(pool)
+	rootMux.HandleFunc("GET /health", hh.CheckHealth)
+
+	// repo methods
+	queries := db.New(pool)
+
+	// Password management
+	hashCost := bcrypt.DefaultCost
+	if cfg.Environment == "development" {
+		hashCost = bcrypt.MinCost
+	}
+
+	// create hash and inject them to modules that need hasher
+	hasher := security.NewHasher(hashCost)
+
+	// middelwares
+	handler := middleware.RequestLogger(rootMux)
+
+	server := &http.Server{
+		Addr:         fmt.Sprintf(":%d", cfg.Port),
+		Handler:      handler,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+
+	return &App{
+		server: server,
+		pool:   pool,
+		cfg:    cfg,
+	}
+}
+
+// Run starts the HTTP server. It blocks until the server stops.
+func (a *App) Run() error {
+	slog.Info("Server starting", "port", a.cfg.Port)
+	if err := a.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		return fmt.Errorf("server failed: %w", err)
+	}
+	return nil
+}
+
+// Shutdown gracefully drains in-flight requests and closes the DB pool.
+func (a *App) Shutdown(ctx context.Context) error {
+	slog.Info("Shutting down server...")
+
+	if err := a.server.Shutdown(ctx); err != nil {
+		return fmt.Errorf("server shutdown failed: %w", err)
+	}
+
+	a.pool.Close()
+	slog.Info("Shutdown complete")
+	return nil
+}
+```
+
+I guess now the architact is just have services in modules and use them in api
+and web transport layers.
+
+here is the first service (module) i made 
+
+```user/user.go
+
+package user
+
+import (
+	"strings"
+	"time"
+
+	"github.com/sghol/lms/internal/db"
+)
+
+type Status string
+
+const (
+	StatusActive    Status = "active"
+	StatusInactive  Status = "inactive"
+	StatusSuspended Status = "suspended"
+)
+
+func (s Status) Valid() bool {
+    switch s {
+    case StatusActive, StatusInactive, StatusSuspended:
+        return true
+    }
+    return false
+}
+
+// CreateUserInput is what the HTTP layer passes in.
+type CreateUserInput struct {
+	Username  string     `json:"username"`
+	Password  string     `json:"password"`
+	FirstName string     `json:"first_name"`
+	LastName  string     `json:"last_name"`
+	Email     *string    `json:"email,omitempty"`
+	Phone     *string    `json:"phone,omitempty"`
+	BirthDate *time.Time `json:"birth_date,omitempty"`
+	Address   *string    `json:"address,omitempty"`
+}
+
+// User is the shape returned to clients — password_hash is gone.
+type User struct {
+	ID        int64      `json:"id"`
+	Username  string     `json:"username"`
+	FirstName string     `json:"first_name"`
+	LastName  string     `json:"last_name"`
+	FullName  *string    `json:"full_name,omitempty"`
+	Status    Status     `json:"status"`
+	BirthDate *time.Time `json:"birth_date,omitempty"`
+	Phone     *string    `json:"phone,omitempty"`
+	Email     *string    `json:"email,omitempty"`
+	Address   *string    `json:"address,omitempty"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+type ListUsersResult struct {
+	Users []User `json:"users"`
+	Total int64  `json:"total"`
+}
+
+func toUser(u db.User) User {
+	return User{
+		ID:        u.ID,
+		Username:  u.Username,
+		FirstName: u.FirstName,
+		LastName:  u.LastName,
+		FullName:  u.FullName,
+		Status:    Status(u.Status),
+		BirthDate: u.BirthDate,
+		Phone:     u.Phone,
+		Email:     u.Email,
+		Address:   u.Address,
+		CreatedAt: u.CreatedAt,
+		UpdatedAt: u.UpdatedAt,
+	}
+}
+
+// validate returns field -> error message. Empty map means valid.
+func (in CreateUserInput) validate() map[string]string {
+	errs := map[string]string{}
+
+	if n := len(strings.TrimSpace(in.Username)); n < 3 || n > 50 {
+		errs["username"] = "must be between 3 and 50 characters"
+	}
+	if len(in.Password) < 3 {
+		errs["password"] = "must be at least 8 characters"
+	}
+	if strings.TrimSpace(in.FirstName) == "" {
+		errs["first_name"] = "required"
+	}
+	if strings.TrimSpace(in.LastName) == "" {
+		errs["last_name"] = "required"
+	}
+	if in.Email != nil && !strings.Contains(*in.Email, "@") {
+		errs["email"] = "invalid email format"
+	}
+	return errs
+}
+
+
+```
+
+```modules/user/service.go
+
+package user
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/sghol/lms/internal/db"
+)
+
+type PasswordHasher interface {
+	HashPassword(password string) (string, error)
+}
+
+type Service struct {
+	q      db.Querier
+	hasher PasswordHasher
+}
+
+func NewService(q db.Querier, hasher PasswordHasher) *Service {
+	return &Service{q: q, hasher: hasher}
+}
+
+func (s *Service) List(ctx context.Context, limit, offset int32) (ListUsersResult, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	rows, err := s.q.ListUsers(ctx, db.ListUsersParams{Limit: limit, Offset: offset})
+	if err != nil {
+		return ListUsersResult{}, fmt.Errorf("list users query: %w", err)
+	}
+
+	total, err := s.q.CountUsers(ctx)
+	if err != nil {
+		return ListUsersResult{}, fmt.Errorf("count users query: %w", err)
+	}
+
+	users := make([]User, 0, len(rows))
+	for _, r := range rows {
+		users = append(users, toUser(r))
+	}
+	return ListUsersResult{Users: users, Total: total}, nil
+}
+
+func (s *Service) Create(ctx context.Context, inp CreateUserInput) (User, error) {
+	if fields := inp.validate(); len(fields) > 0 {
+		return User{}, fmt.Errorf("%w: invalid create user input", ErrValidation)
+	}
+
+	hash, err := s.hasher.HashPassword(inp.Password)
+	if err != nil {
+		return User{}, fmt.Errorf("hash password: %w", err)
+	}
+
+	user, err := s.q.CreateUser(ctx, db.CreateUserParams{
+		Username:     strings.TrimSpace(inp.Username),
+		PasswordHash: hash,
+		FirstName:    strings.TrimSpace(inp.FirstName),
+		LastName:     strings.TrimSpace(inp.LastName),
+		Status:       string(StatusActive),
+		BirthDate:    inp.BirthDate,
+		Phone:        inp.Phone,
+		Email:        inp.Email,
+		Address:      inp.Address,
+	})
+	if err != nil {
+		return User{}, fmt.Errorf("create user: %w", dbError(err))
+	}
+	return toUser(user), nil
+}
+
+```
+
+```modules/user/errors.go
+
+package user
+
+import (
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+var (
+	ErrValidation    = errors.New("validation failed")
+	ErrUserNotFound  = errors.New("user not found")
+	ErrUsernameTaken = errors.New("username already taken")
+	ErrEmailTaken    = errors.New("email already registered")
+	ErrConflict      = errors.New("conflict")
+)
+
+// ===============
+// database errors
+// ===============
+const pgUniqueViolation = "23505"
+
+// translateErr converts DB errors into AppErrors. Used by every query call.
+func dbError(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrUserNotFound
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
+		switch pgErr.ConstraintName {
+		case "users_username_key":
+			return ErrUsernameTaken
+		case "users_email_key":
+			return ErrEmailTaken
+		}
+		return ErrConflict
+	}
+	return err // unknown: WriteError turns it into a 500 and logs it
+}
+
+```
+
+in api folder i have these
+```api/response
+
+package response
+
+import (
+	"maps"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"github.com/sghol/lms/internal/platform/middleware"
+)
+
+type Code string
+
+const (
+	CodeValidation   Code = "VALIDATION_ERROR"  // 400
+	CodeInvalidJSON  Code = "INVALID_JSON"      // 400
+	CodeUnauthorized Code = "UNAUTHORIZED"      // 401
+	CodeForbidden    Code = "FORBIDDEN"         // 403
+	CodeNotFound     Code = "NOT_FOUND"         // 404
+	CodeConflict     Code = "CONFLICT"          // 409
+	CodeTooMany      Code = "TOO_MANY_REQUESTS" // 429
+	CodeInternal     Code = "INTERNAL_ERROR"    // 500
+)
+
+var codeStatus = map[Code]int{
+	CodeValidation:   http.StatusBadRequest,
+	CodeInvalidJSON:  http.StatusBadRequest,
+	CodeUnauthorized: http.StatusUnauthorized,
+	CodeForbidden:    http.StatusForbidden,
+	CodeNotFound:     http.StatusNotFound,
+	CodeConflict:     http.StatusConflict,
+	CodeTooMany:      http.StatusTooManyRequests,
+	CodeInternal:     http.StatusInternalServerError,
+}
+
+func (c Code) Status() int {
+	if s, ok := codeStatus[c]; ok {
+		return s
+	}
+	return http.StatusInternalServerError
+}
+
+func WriteNoContent(w http.ResponseWriter) {
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type APIError struct {
+	Success   bool              `json:"success"`
+	Error     string            `json:"error"`
+	Code      Code              `json:"code"`
+	Fields    map[string]string `json:"fields,omitempty"`
+	RequestID string            `json:"request_id,omitempty"`
+}
+
+type AppError struct {
+	Code    Code
+	Message string
+	Fields  map[string]string
+	Err     error // wrapped cause, for logging only
+}
+
+func (e *AppError) Error() string {
+	return e.Message
+}
+
+func (e *AppError) Unwrap() error {
+	return e.Err
+}
+
+func (e *AppError) WithField(field, reason string) *AppError {
+    if e.Fields == nil {
+        e.Fields = map[string]string{}
+    }
+    e.Fields[field] = reason
+    return e
+}
+
+func (e *AppError) WithFields(fields map[string]string) *AppError {
+    if e.Fields == nil {
+        e.Fields = map[string]string{}
+    }
+    maps.Copy(e.Fields, fields)
+    return e
+}
+
+func NotFound(msg string) *AppError {
+	return &AppError{Code: CodeNotFound, Message: msg}
+}
+
+func Validation(msg string, f map[string]string) *AppError {
+	return &AppError{Code: CodeValidation, Message: msg, Fields: f}
+}
+
+func Unauthorized(msg string) *AppError {
+	return &AppError{Code: CodeUnauthorized, Message: msg}
+}
+
+func Forbidden(msg string) *AppError {
+	return &AppError{Code: CodeForbidden, Message: msg}
+}
+
+func Conflict(msg string) *AppError {
+	return &AppError{Code: CodeConflict, Message: msg}
+}
+
+func Internal(err error) *AppError {
+	return &AppError{Code: CodeInternal, Message: "internal error", Err: err}
+}
+
+func WriteError(w http.ResponseWriter, r *http.Request, err error) {
+	var appErr *AppError
+
+	if !errors.As(err, &appErr) {
+		slog.Error("unhandled error", "err", err, "request_id", middleware.RequestIDFrom(r.Context()))
+		appErr = Internal(err)
+	}
+
+	if appErr.Code == CodeInternal {
+		slog.Error("internal error", "err", appErr.Err, "request_id", middleware.RequestIDFrom(r.Context()))
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(appErr.Code.Status())
+	_ = json.NewEncoder(w).Encode(APIError{
+		Success:   false,
+		Error:     appErr.Message,
+		Code:      appErr.Code,
+		Fields:    appErr.Fields,
+		RequestID: middleware.RequestIDFrom(r.Context()),
+	})
+}
+
+// APIResponse represent success response
+type APIResponse struct {
+	Success bool `json:"success"`
+	Data    any  `json:"data"`
+}
+
+// WriteJSON success response with data
+func WriteJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(APIResponse{
+		Success: true,
+		Data:    data,
+	})
+}
+
+package response
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+)
+
+const maxBodyBytes = 1 << 20 // 1 MiB
+
+func InvalidJSON(err error) *AppError {
+	return &AppError{Code: CodeInvalidJSON, Message: "invalid JSON body", Err: err}
+}
+
+// DecodeJSON reads a JSON body into dst. It rejects oversized bodies,
+// unknown fields, and trailing data after the first JSON value.
+func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+
+	if err := dec.Decode(dst); err != nil {
+		return InvalidJSON(err)
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return InvalidJSON(errors.New("body must contain a single JSON value"))
+	}
+	return nil
+}
+```
+
+```api/user/handler.go
+
+package user
+
+
+import (
+	"net/http"
+
+
+    "github.com/sghol/lms/internal/api/response"
+    "github.com/sghol/lms/internal/modules/user"
+)
+
+type Handler struct{ svc *user.Service }
+
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
+    var in user.CreateUserInput
+    if err := response.DecodeJSON(w, r, &in); err != nil {
+        response.WriteError(w, r, err)
+        return
+    }
+    u, err := h.svc.Create(r.Context(), in)
+    if err != nil {
+        response.WriteError(w, r, mapUserError(err))
+        return
+    }
+    response.WriteJSON(w, http.StatusCreated, u)
+}
+```
+
+```api/errors.go
+
+package user
+
+import (
+	"errors"
+
+	"github.com/sghol/lms/internal/api/response"
+	"github.com/sghol/lms/internal/modules/user"
+)
+
+func mapUserError(err error) error {
+	switch {
+	case errors.Is(err, user.ErrValidation):
+		return response.Validation(err.Error(), nil)
+	case errors.Is(err, user.ErrUserNotFound):
+		return response.NotFound(err.Error())
+	case errors.Is(err, user.ErrUsernameTaken):
+		return response.Conflict("username already taken")
+	case errors.Is(err, user.ErrEmailTaken):
+		return response.Conflict("email already registered")
+	case errors.Is(err, user.ErrConflict):
+		return response.Conflict(err.Error())
+	default:
+		return err // WriteError logs and returns 500
+	}
+}
+```
+
+
+```api/router.go
+
+package api
+
+import (
+	"net/http"
+
+	"github.com/sghol/lms/internal/api/user"
+)
+
+func NewRouter() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/v1/users", nil)
+	return mux
+}
+```
+
+Makefile
+
+
+.DEFAULT_GOAL := run
+.PHONY: tools dev generate run build vet test test-short seed psql migrate-up migrate-down clean
+
+vet: generate
+	go vet ./...
+
+test: generate
+	go test -v ./internal/modules/...
+
+test-short: generate
+	go test -short ./internal/modules/user/...
+	go test -short ./internal/modules/role/...
+
+tools:
+	./scripts/tools.sh
+
+dev:
+	./scripts/dev.sh
+
+generate:
+	./scripts/generate.sh
+
+run: generate
+	go run ./cmd/server
+
+build:
+	./scripts/build.sh
+
+clean:
+	rm -rf bin tmp
+
+# ==================
+# Database
+# ==================
+seed:
+	./scripts/seed.sh
+
+psql:
+	./scripts/psql.sh
+
+migrate-up:   
+	./scripts/migrate.sh up
+
+migrate-down: 
+	./scripts/migrate.sh down
+
+# ==================
+# DEPLOY 
+# ==================
+
+So i need to know you thought 
+then we need to fix the wiring part so we can curl create user
+
+
