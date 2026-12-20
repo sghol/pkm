@@ -1,0 +1,126 @@
+/* =======================*/
+/* Table component styles */
+/* =======================*/
+
+.table-container {
+  min-height: 0;
+  flex: 1; /* Takes available space in parent */
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--gray-300);
+  background-color: var(--white);
+  border-radius: 0.25rem;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden; /* Prevents outer container from scrolling */
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.table-head {
+  flex-shrink: 0;
+  background-color: var(--gray-700);
+  border-bottom: 2px solid var(--gray-500);
+  overflow: hidden; /* Hides independent scrollbar, synced via JS */
+}
+
+/* 🌟 CRITICAL: Scrollbar lives ONLY here */
+.table-body {
+  flex: 1;
+  overflow: auto; 
+  min-height: 0; /* Required for flex child to scroll properly */
+}
+
+/* 🌟 CRITICAL: Each row is a grid, ensuring perfect column alignment */
+.table-row {
+  display: grid;
+  grid-template-columns: var(--table-columns);
+  min-width: max-content; /* Triggers horizontal scroll if content is wide */
+}
+
+.table-cell {
+  padding: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--gray-800);
+  border-bottom: 1px solid var(--gray-100);
+  border-left: 1px solid var(--gray-300);
+  white-space: nowrap;
+  overflow: hidden; /* 🌟 Clips content that exceeds column width */
+  text-overflow: ellipsis; /* 🌟 Adds "..." to clipped content */
+}
+
+.table-head .table-cell {
+  color: white;
+  background-color: var(--gray-700);
+  font-weight: 600;
+  border-bottom: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.table-cell:last-child {
+  border-left: 0;
+}
+
+/* Zebra Striping */
+.table-body .table-row:nth-child(odd) {
+  background-color: white;
+}
+
+.table-body .table-row:nth-child(even) {
+  background-color: var(--red-50);
+}
+
+.table-body .table-row.selected {
+  background-color: var(--yellow-100) !important;
+}
+
+/* Clickable cell styles */
+.table-cell.clickable-cell {
+  color: var(--blue-500);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Empty state: Spans all columns */
+.table-cell.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  padding: 2rem;
+}
+
+/* Drag and Drop / SortableJS Styles */
+.drag-handle-col {
+  width: 2.5rem;
+}
+
+.drag-handle-cell {
+  width: 2.5rem;
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+}
+
+.drag-handle {
+  color: black;
+  transition: color 0.2s;
+}
+
+.drag-handle:hover {
+  color: #3b82f6;
+}
+
+.sortable-ghost {
+  opacity: 0.4;
+  background-color: #f1f5f9;
+}
+
+.sortable-chosen {
+  background-color: #eff6ff;
+  cursor: grabbing;
+}
