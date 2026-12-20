@@ -1,0 +1,41 @@
+
+Semantic Versioning (MAJOR.MINOR.PATCH)
+=======================================
+    Every release gets a version number vX.Y.Z, tagged in Git:
+    Bump	When
+    MAJOR (v2.0.0)	Breaking change — API incompatible, DB schema break, auth change
+    MINOR (v1.3.0)	New feature, backward compatible — added report cards, new endpoint
+    PATCH (v1.3.1)	Bug fix, no new features — fixed grade calculation, typo
+
+    Start at v0.1.0 for early development, promote to v1.0.0 at first real production release.
+
+
+Git commands
+============
+    git tag -a v1.3.0 -m "Release 1.3.0: report cards API, grade averages"
+    git push origin v1.3.0
+
+The release workflow
+====================
+    # 1. Make sure everything is merged and tested
+    git checkout master
+    git pull origin master
+    npm test          # or go test ./...
+
+    # 2. Create the tag
+    git tag -a v1.3.0 -m "Release 1.3.0: ..."
+
+    # 3. Push the tag
+    git push origin v1.3.0
+
+    # 4. Deploy using the tag
+    git checkout v1.3.0
+    make deploy       # backend
+    cd ../lms-web && git checkout v1.3.0 && npm run deploy
+
+Verfiy what's deployed
+=======================
+    ssh -p 9011 root@87.107.105.113
+    /opt/lms/backend --version        # backend self-reports tag + commit
+
+    document.querySelector('#app-version')   // or wherever you render __APP_VERSION__
